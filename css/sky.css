@@ -1,0 +1,56 @@
+/* 天空冒險者 */
+:root {--sea1:#121934;--sea2:#343575;--sea3:#4861a3;--radius:14px;--gold:#ffd55c}
+body {background:radial-gradient(ellipse at top,#35367d,#151839 70%) fixed}
+.sea-deco {background-image:radial-gradient(circle at 18% 74%,#fff9 1px,transparent 2px),radial-gradient(circle at 83% 36%,#7eeeff 1px,transparent 2px);background-size:121px 141px,97px 75px}
+.topbar {background:#101935;color:#edf6ff;border-bottom:2px solid #384d8b;box-shadow:none}
+.topbar .title {letter-spacing:.06em;color:#fbfbff}
+.topbar .title:before {content:'◆';color:#69e9ff;margin-right:10px;text-shadow:0 0 14px #49a9ff}
+.chip,.icon-btn {background:#253262;color:#f7fbff;border:1px solid #4962a6;border-radius:9px}
+.tour {background:radial-gradient(ellipse at 85% 30%,#9565bb55,transparent 48%),linear-gradient(#111941,#414795 50%,#a16cbb 81%,#f6ad92);color:#f1faff;height:calc(100dvh - 69px)}
+.tour-info,.guide,.directory,.field {background:#131f43f7;color:#effbff;border:1px solid #657fce;border-radius:13px;box-shadow:0 5px 0 #11183a70}
+.tour-info {gap:8px;padding:8px 12px}
+.tour-info button,.tour-info select,.tour-info .family-link,.camera button {font-size:14px;background:#273865;color:#e3f8ff;border:1px solid #4c659e;border-radius:8px;padding:8px 12px}
+.tour-info .follow {background:#70f2d4;color:#112d48}
+.tour-info .sky-status {color:#ffdf86;border-color:#eaaa65;display:inline-flex;gap:6px;align-items:center;padding:4px 10px}
+.sky-status .dragon {width:30px}
+.directory strong,.guide strong {color:#7efbe1}
+.directory p,.entries small,.tour-info .match {color:#b7caf2}
+.entries button {border-color:#334877;color:#f8faff}
+.entries .at,.entries button:hover,.field button.choice {background:#294683;color:white;border-radius:7px}
+.directory input {background:#101938;color:#fff;border-color:#4b6298}
+.directory input::placeholder {color:#b3c7ee}
+.world {background:none}
+.stop span {color:#f7faff;background:#131d40f5;border:1px solid #8899d6;border-radius:6px;box-shadow:0 3px 0 #15205a77;font-size:13px}
+.stop:hover span,.world .stop.here span {background:#ffdf76;color:#2d2140;border-color:#ffdd78;box-shadow:0 0 12px #ffe68280}
+.stop.target span:before {background:#64fbe0;box-shadow:0 0 7px #60ffdc;border-radius:0;transform:rotate(45deg)}
+.stop i {color:#ffcf52}
+.stop.here i {color:#493d75}
+.guide small {background:#25396b;color:#95dfff}
+.guide p {color:#dfebff}
+.btn {border-radius:9px;background:linear-gradient(#ffe989,#ffc348);box-shadow:0 4px 0 #c57332;color:#462b29}
+.btn.secondary {background:#d8eeff;color:#152b5c;box-shadow:0 4px 0 #7a9eca}
+.port .card {background:#17244cf7;color:#fff;border:2px solid #597ed2;box-shadow:0 0 75px #467cf34f;padding:20px}
+.port .sub {color:#cbdcff}
+.port .boat {width:70px}
+.port h1 {color:#ffdf85;letter-spacing:.1em}
+.avatar-grid button,.looks button {border-radius:8px}
+.avatar-grid button:nth-child(-n+5),.looks button[data-face]:nth-child(-n+5) {background:#34477c;color:#fff}
+.avatar-grid button:nth-child(-n+5) small {color:#e7fcff}
+.avatar-grid button.selected {border-color:#ffcf5e;box-shadow:0 0 13px #ffb34770}
+.looks [aria-pressed=true]{outline:3px solid #ffda65}
+.costume {background:linear-gradient(120deg,#314991,#453586);color:#ffdf76}
+.field .choice:disabled {opacity:.55}
+.sky-pet {display:flex;gap:12px;align-items:center;padding:12px;background:#243767;border-radius:10px}
+.sky-pet .dragon {width:74px}
+.quest {font-size:14px;margin:12px 0}
+.quest span {display:inline-block;width:80%}
+.quest progress {width:100%;height:10px;accent-color:#50e2bd;display:block}
+.reward {font-weight:bold;margin-top:8px;color:#493577}
+.walker .pet-follower {position:absolute;left:88%;top:8%;width:58%;animation:hoverPet 2.1s infinite ease-in-out alternate;filter:drop-shadow(0 0 6px #9ff)}
+@keyframes hoverPet {to{transform:translateY(-10px) rotate(8deg)}}
+.walker[data-gear="0"]::before,.walker[data-gear="1"]::before,.walker[data-gear="2"]::before {width:162%;height:64%;left:-31%;bottom:0;border-radius:0;background:linear-gradient(100deg,#ff7966,#bc1a74);clip-path:polygon(35% 0,65% 0,85% 100%,15% 100%)}
+.walker[data-gear="1"]::before {bottom:10%;background:linear-gradient(#fff,#3afffa,#9e70fa);clip-path:polygon(0 0,50% 40%,100% 0,94% 46%,84% 46%,92% 56%,72% 90%,28% 90%,8% 56%,16% 46%,6% 46%)}
+.walker[data-gear="2"]::before {background:radial-gradient(ellipse,#fbf7ff 15%,#aeabff 52%,transparent 55%);bottom:-22%;filter:drop-shadow(0 4px 2px #6144fa)}
+@media(max-width:1020px){.tour-info{flex-wrap:wrap;justify-content:center}.tour-info button,.tour-info select{padding:6px;font-size:13px}.tour-info label{margin-left:0}}
+@media(max-width:600px){.tour-info{gap:4px;padding:6px}.topbar .title{font-size:14px}.topbar .title:before{display:none}.tour {min-height:700px}.port{padding:10px}.port .card{padding:12px}.avatar-grid button small{font-size:10px}.chip{padding:5px 6px}}
+.island-page>h3 {color:#fff}.sky-status{white-space:nowrap}.field .choice.right{background:#19775d}

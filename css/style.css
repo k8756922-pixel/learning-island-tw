@@ -1,0 +1,450 @@
+:root {
+  --sea1: #7fd6f5;
+  --sea2: #2a9fd8;
+  --sea3: #1a6fb0;
+  --sand: #f8e3a8;
+  --sand-dark: #e8c97a;
+  --ink: #23324a;
+  --card: #ffffff;
+  --gold: #ffc93c;
+  --ok: #2fbf71;
+  --bad: #ff5d5d;
+  --radius: 20px;
+  --shadow: 0 10px 30px rgba(15, 50, 90, .18);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--sea1) 0%, var(--sea2) 55%, var(--sea3) 100%);
+  background-attachment: fixed;
+}
+
+button { font-family: inherit; cursor: pointer; }
+
+#app { min-height: 100vh; position: relative; overflow-x: hidden; }
+
+/* ---------- 海浪背景 ---------- */
+.sea-deco {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    radial-gradient(ellipse 40px 6px at 20% 30%, rgba(255,255,255,.35), transparent 70%),
+    radial-gradient(ellipse 50px 6px at 70% 20%, rgba(255,255,255,.3), transparent 70%),
+    radial-gradient(ellipse 36px 5px at 40% 70%, rgba(255,255,255,.3), transparent 70%),
+    radial-gradient(ellipse 46px 6px at 85% 80%, rgba(255,255,255,.3), transparent 70%),
+    radial-gradient(ellipse 30px 5px at 10% 85%, rgba(255,255,255,.3), transparent 70%);
+  background-size: 600px 400px;
+  animation: drift 30s linear infinite;
+}
+@keyframes drift { from { background-position: 0 0; } to { background-position: 600px 0; } }
+
+/* ---------- 共用元件 ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 20px;
+  background: rgba(255, 255, 255, .85);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 12px rgba(0,0,0,.08);
+}
+.topbar .title { font-size: 1.25rem; font-weight: 800; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  background: #fff; font-weight: 700; font-size: .95rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  white-space: nowrap;
+}
+.btn {
+  border: none; border-radius: 14px;
+  padding: 12px 22px; font-size: 1.05rem; font-weight: 800;
+  background: linear-gradient(180deg, #ffd45c, #ffb21e);
+  color: #5a3b00;
+  box-shadow: 0 5px 0 #d98e00, 0 8px 18px rgba(0,0,0,.15);
+  transition: transform .1s, box-shadow .1s;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #d98e00; }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.btn.secondary { background: #fff; color: var(--ink); box-shadow: 0 5px 0 #c9d6e3, 0 8px 18px rgba(0,0,0,.1); }
+.btn.small { padding: 8px 14px; font-size: .95rem; border-radius: 12px; }
+.icon-btn {
+  border: none; background: #fff; border-radius: 12px;
+  width: 42px; height: 42px; font-size: 1.3rem;
+  box-shadow: 0 3px 0 #c9d6e3;
+  flex-shrink: 0;
+}
+.card {
+  background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 24px;
+}
+
+/* ---------- 出發港口 ---------- */
+.port {
+  position: relative; z-index: 1;
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+}
+.port .card { max-width: 520px; width: 100%; text-align: center; }
+.port h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+.port .sub { color: #5b6b82; margin: 0 0 20px; }
+.port .boat { font-size: 4rem; animation: bob 3s ease-in-out infinite; display: inline-block; }
+.port input {
+  width: 100%; font-size: 1.15rem; padding: 14px 16px;
+  border: 3px solid #d7e4f0; border-radius: 14px; outline: none;
+  font-family: inherit; text-align: center;
+}
+.port input:focus { border-color: var(--sea2); }
+.avatar-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 16px 0 22px; }
+.avatar-grid button {
+  min-width: 0; font-size: 2rem; padding: 8px 0; border-radius: 14px;
+  border: 3px solid transparent; background: #f2f7fc;
+  transition: transform .15s;
+}
+.avatar-grid button:hover { transform: scale(1.08); }
+.avatar-grid button.selected { border-color: var(--gold); background: #fff6d8; }
+.label { font-weight: 800; text-align: left; margin: 14px 0 8px; }
+
+/* ---------- 群島地圖 ---------- */
+@keyframes bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes wave { 0%,100% { rotate: -8deg; } 50% { rotate: 8deg; } }
+
+/* ---------- 島嶼頁 ---------- */
+.island-page { position: relative; z-index: 1; padding: 20px; max-width: 1100px; margin: 0 auto; }
+.island-hero {
+  display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
+  background: #fff; border-radius: var(--radius); padding: 18px 22px; box-shadow: var(--shadow);
+  border-left: 10px solid var(--c1);
+}
+.island-hero .big { font-size: 3.4rem; }
+.island-hero h2 { margin: 0; font-size: 1.7rem; }
+.island-hero p { margin: 4px 0 0; color: #5b6b82; }
+.island-hero .meta { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+.island-land {
+  position: relative; margin: 28px auto 10px;
+  width: 100%; aspect-ratio: 16 / 9; min-height: 340px;
+}
+.island-land .ground {
+  position: absolute; inset: 4% 3%;
+  border-radius: 46% 54% 50% 50% / 55% 45% 55% 45%;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(255,255,255,.25), transparent 40%),
+    radial-gradient(circle at 50% 50%, var(--c1) 0 55%, var(--c2) 85%);
+  box-shadow: 0 0 0 16px var(--sand), 0 0 0 26px rgba(255,255,255,.3), 0 30px 50px rgba(0,40,80,.35);
+}
+.island-land .deco { position: absolute; font-size: 2rem; opacity: .9; }
+.island-land svg.trail { position: absolute; inset: 0; width: 100%; height: 100%; }
+.trail path { fill: none; stroke: #fff8e0; stroke-width: 7; stroke-dasharray: 14 12; stroke-linecap: round; }
+.trail path.done { stroke: var(--gold); stroke-dasharray: none; }
+
+.landmark {
+  position: absolute; transform: translate(-50%, -50%);
+  border: none; background: none; padding: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.landmark .disc {
+  width: clamp(70px, 10vw, 110px); aspect-ratio: 1; border-radius: 50%;
+  background: #fff; display: grid; place-items: center;
+  font-size: clamp(2rem, 4vw, 3rem);
+  box-shadow: 0 6px 0 rgba(0,0,0,.15), 0 12px 20px rgba(0,0,0,.2);
+  border: 5px solid var(--gold);
+  transition: transform .15s;
+}
+.landmark:hover .disc { transform: scale(1.08); }
+.landmark.locked { cursor: not-allowed; }
+.landmark.locked .disc { background: #dfe6ec; border-color: #aab6c2; filter: grayscale(1); }
+.landmark.current .disc { animation: pulse 1.6s infinite; }
+.landmark .lname {
+  background: #fff; padding: 4px 12px; border-radius: 999px; font-weight: 800;
+  box-shadow: 0 3px 8px rgba(0,0,0,.15); white-space: nowrap; font-size: .95rem;
+}
+.landmark .lstars { font-size: 1.1rem; letter-spacing: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.landmark .lock { position: absolute; top: -6px; right: -6px; font-size: 1.4rem; }
+.landmark .you { position: absolute; top: -38px; font-size: 2rem; animation: bob 1.6s ease-in-out infinite; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(255, 201, 60, .7), 0 12px 20px rgba(0,0,0,.2); }
+  70% { box-shadow: 0 0 0 18px rgba(255, 201, 60, 0), 0 12px 20px rgba(0,0,0,.2); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 201, 60, 0), 0 12px 20px rgba(0,0,0,.2); }
+}
+
+/* ---------- 關卡 ---------- */
+.quiz { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 20px; }
+.quiz .card { border-top: 10px solid var(--c1); }
+.quiz h2 { margin: 0 0 6px; }
+.summary-list { padding-left: 0; list-style: none; margin: 16px 0 24px; }
+.summary-list li {
+  background: #f4f9ff; border-radius: 14px; padding: 12px 16px 12px 44px; margin-bottom: 10px;
+  position: relative; line-height: 1.6;
+}
+.summary-list li::before { content: "💡"; position: absolute; left: 14px; top: 11px; }
+.progress { height: 12px; background: #e6eef6; border-radius: 999px; overflow: hidden; margin: 6px 0 18px; }
+.progress > div { height: 100%; background: linear-gradient(90deg, var(--c1), var(--c2)); transition: width .3s; }
+.qmeta { display: flex; justify-content: space-between; color: #5b6b82; font-weight: 700; }
+.passage {
+  background: #fffaf0; border: 2px dashed #f0d79a; border-radius: 14px;
+  padding: 14px 18px; line-height: 1.9; margin-bottom: 16px; font-size: 1.02rem;
+}
+.question { font-size: 1.3rem; font-weight: 800; line-height: 1.6; margin: 6px 0 18px; }
+.options { display: grid; gap: 12px; }
+.option {
+  text-align: left; border: 3px solid #dbe6f0; background: #fff;
+  border-radius: 14px; padding: 14px 18px; font-size: 1.1rem; font-weight: 700;
+  transition: border-color .15s, transform .1s, background .15s;
+  display: flex; gap: 12px; align-items: center;
+}
+.option .key {
+  width: 32px; height: 32px; border-radius: 10px; background: #eef4fa;
+  display: grid; place-items: center; flex-shrink: 0; font-size: .95rem;
+}
+.option:hover:not(:disabled) { border-color: var(--c1); transform: translateX(3px); }
+.option.correct { border-color: var(--ok); background: #e9fbf1; }
+.option.wrong { border-color: var(--bad); background: #fff0f0; }
+.option:disabled { cursor: default; }
+.fill-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.fill-row input {
+  flex: 1; min-width: 160px; font-size: 1.3rem; padding: 12px 16px;
+  border: 3px solid #dbe6f0; border-radius: 14px; outline: none; font-family: inherit;
+}
+.fill-row input:focus { border-color: var(--c1); }
+.fill-row .unit { font-weight: 800; font-size: 1.1rem; }
+.feedback {
+  margin-top: 18px; padding: 14px 18px; border-radius: 14px; line-height: 1.7;
+  animation: pop .25s ease-out;
+}
+.feedback.ok { background: #e9fbf1; border: 2px solid #a6e8c5; }
+.feedback.bad { background: #fff0f0; border: 2px solid #ffc2c2; }
+.feedback b { font-size: 1.15rem; }
+.actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 22px; flex-wrap: wrap; }
+@keyframes pop { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.result { text-align: center; }
+.result .big-stars { font-size: 3.4rem; letter-spacing: 6px; margin: 10px 0; }
+.result .big-stars span { display: inline-block; animation: starIn .5s backwards; }
+.result .big-stars span:nth-child(2) { animation-delay: .2s; }
+.result .big-stars span:nth-child(3) { animation-delay: .4s; }
+.result .score { font-size: 1.3rem; font-weight: 800; }
+@keyframes starIn { from { transform: scale(0) rotate(-90deg); } to { transform: scale(1) rotate(0); } }
+.review { text-align: left; margin-top: 18px; }
+.review li { margin-bottom: 8px; line-height: 1.6; }
+
+/* ---------- 寶物袋 / 寶藏島 ---------- */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(10, 30, 60, .55); z-index: 50;
+  display: grid; place-items: center; padding: 20px; animation: fade .2s;
+}
+.modal { max-width: 640px; width: 100%; max-height: 90vh; overflow: auto; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; margin-top: 16px; }
+.badge {
+  text-align: center; padding: 14px 8px; border-radius: 16px; background: #f4f7fa;
+  font-weight: 800; font-size: .9rem;
+}
+.badge .b-emoji { font-size: 2.4rem; display: block; margin-bottom: 4px; }
+.badge.got { background: linear-gradient(180deg, #fff6d0, #ffe58a); box-shadow: 0 4px 0 #e9c44e; }
+.badge:not(.got) .b-emoji { filter: grayscale(1); opacity: .35; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+.certificate {
+  text-align: center; border: 8px double var(--gold); border-radius: 24px;
+  background: linear-gradient(180deg, #fffdf3, #fff4c8); padding: 36px 24px;
+}
+.certificate h1 { font-size: 2.2rem; margin: 6px 0; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(120px);
+  background: #23324a; color: #fff; padding: 12px 22px; border-radius: 999px; font-weight: 700;
+  transition: transform .3s; z-index: 100; box-shadow: var(--shadow);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 640px) {
+  .topbar { padding: 10px 12px; gap: 8px; }
+  .topbar .title { font-size: 1.05rem; }
+  .chip { padding: 5px 9px; font-size: .85rem; }
+  .question { font-size: 1.15rem; }
+  .island-hero .meta { margin-left: 0; }
+  .card { padding: 18px; }
+}
+
+.books { background:#ffffffed; padding:1rem; border-radius:20px; margin:1rem 0; }
+.books h3 { margin:0; }
+.books p { color:#48617a; font-size:.9rem; }
+.book-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:.55rem; }
+.book-grid button { font:inherit; cursor:pointer; color:#243952; text-align:left; border:1px solid #c9deec; background:#f5fbff; padding:.8rem; border-radius:12px; display:flex; align-items:center; justify-content:space-between; gap:.4rem; }
+.book-grid button:hover,.book-grid button:focus-visible { border-color:var(--c2); background:white; }
+.book-grid span { white-space:nowrap; font-size:.85rem; }
+
+/* 漫遊地圖 */
+.tour { position:relative; isolation:isolate; height:calc(100dvh - 60px); min-height:475px; display:flex; flex-direction:column; background:radial-gradient(ellipse at 45% 38%,#99eee1,#5acdd8 58%,#399dcb); color:#17415a; }
+.tour-info,.guide { display:flex; align-items:center; gap:14px; width:min(96%,1080px); margin:10px auto; padding:10px 18px; border:2px solid #fff; background:#fffcf0; border-radius:20px; box-shadow:0 4px 0 #21677c40; }
+.tour-info label { margin-left:auto; font-weight:bold; white-space:nowrap; }
+.tour-info select { color:inherit; font:inherit; border:1px solid #95cecd; background:#e4f6f0; padding:5px; border-radius:10px; }
+.viewport { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; overscroll-behavior:contain; display:grid; }
+.world { position:relative; margin:auto; width:clamp(790px,min(100vw,calc(180dvh - 490px)),1280px); aspect-ratio:1.8; }
+.world svg { display:block; width:100%; }
+.stop { position:absolute; width:18%; height:23%; transform:translate(-50%,-62%); border:0; padding:0; background:transparent; display:flex; justify-content:center; align-items:end; }
+.stop span { white-space:nowrap; background:#fffbed; color:#25455c; border:2px solid #30566a; border-radius:15px; font-size:clamp(14px,1.4vw,18px); font-weight:900; padding:3px 10px; box-shadow:0 3px #34657870; transition:transform .18s; }
+.stop i { color:#06845b; }
+.stop.here span,.stop:hover span { background:#ffdf72; transform:scale(1.06); }
+.walker { position:absolute;pointer-events:none;transform:translate(-50%,-96%);width:clamp(55px,5.3vw,76px); }
+.walker::before,.neighbor::before {content:'';position:absolute;bottom:-2px;left:16%;width:68%;height:12%;border-radius:50%;background:#3a284438}
+.walker .islander {position:relative;filter:drop-shadow(0 2px 1px #fff) drop-shadow(0 2px 3px #432f5140)}
+.walker::after { content:''; position:absolute; top:-18px; left:calc(50% - 9px); border:9px solid transparent; border-top:13px solid #ffdb45; filter:drop-shadow(0 2px 1px #704324); animation:bob 1.4s infinite; }
+.guide { display:flex; align-items:center; gap:14px; width:min(96%,1080px); margin:10px auto; padding:10px 18px; border:2px solid #fff; background:#fffcf0; border-radius:20px; box-shadow:0 4px 0 #21677c40; }
+.tour-info label { margin-left:auto; font-weight:bold; white-space:nowrap; }
+.tour-info select { color:inherit; font:inherit; border:1px solid #95cecd; background:#e4f6f0; padding:5px; border-radius:10px; }
+.viewport { flex:1; min-height:0; overflow:auto; scrollbar-width:thin; overscroll-behavior:contain; display:grid; }
+.world { position:relative; margin:auto; width:clamp(790px,min(100vw,calc(180dvh - 490px)),1280px); aspect-ratio:1.8; }
+.world svg { display:block; width:100%; }
+.stop { position:absolute; width:18%; height:23%; transform:translate(-50%,-62%); border:0; padding:0; background:transparent; display:flex; justify-content:center; align-items:end; }
+.stop span { white-space:nowrap; background:#fffbed; color:#25455c; border:2px solid #30566a; border-radius:15px; font-size:clamp(14px,1.4vw,18px); font-weight:900; padding:3px 10px; box-shadow:0 3px #34657870; transition:transform .18s; }
+.stop i { color:#06845b; }
+.stop.here span,.stop:hover span { background:#ffdf72; transform:scale(1.06); }
+.walker { position:absolute;pointer-events:none;transform:translate(-50%,-96%);width:clamp(55px,5.3vw,76px); }
+.walker::before,.neighbor::before {content:'';position:absolute;bottom:-2px;left:16%;width:68%;height:12%;border-radius:50%;background:#3a284438}
+.walker .islander {position:relative;filter:drop-shadow(0 2px 1px #fff) drop-shadow(0 2px 3px #432f5140)}
+.walker::after { content:''; position:absolute; top:-18px; left:calc(50% - 9px); border:9px solid transparent; border-top:13px solid #ffdb45; filter:drop-shadow(0 2px 1px #704324); animation:bob 1.4s infinite; }
+.moving div { animation:stride .22s infinite alternate; }
+.moving i { animation:foot .15s infinite alternate; }
+.moving i+i { animation-direction:alternate-reverse; }
+@keyframes stride { to { transform:translateY(-5px) rotate(5deg); } }
+@keyframes foot { to { transform:translateY(-6px); } }
+.guide { min-height:94px; margin-bottom:16px; padding-bottom:14px; }
+.guide div { flex:1; }
+.guide strong,.tour-info strong { font-size:1.15rem; }
+.guide small { background:#d8f2df; color:#146452; border-radius:20px; padding:4px 8px; font-weight:bold; }
+.guide p { margin:6px 0 0; }
+.guide button { white-space:nowrap; }
+@media(max-width:760px) {
+  .tour-info span { display:none; }
+  .tour-info,.guide { padding:8px 12px 12px; gap:8px; margin:6px auto; }
+  .guide { flex-wrap:wrap; font-size:14px; min-height:139px; align-content:center; }
+  .guide div { flex-basis:100%; }
+  .guide button { flex:1; padding:8px; font-size:15px; }
+  .topbar:has(+ .tour) .chip:last-child { max-width:23vw; overflow:hidden; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .tour *,.walker::after { transition:none!important; animation:none!important; }
+}
+.tour-info button,.field button.choice { background:#145859; color:white; font:inherit; font-weight:800; padding:8px 14px; border:0; border-radius:24px; }
+.tour-info .follow { background:#ffd46c; color:#573c16; }
+.stop.target span::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:#f16b40; margin-right:5px; vertical-align:middle; }
+.stop span { border:1px solid #ffffff; box-shadow:0 3px 8px #18575842; }
+.stop.here span { border-color:#17415a; }
+.field { width:min(92%,450px); border:0; border-radius:24px; padding:26px; color:#17415a; background:#fffdf3; box-shadow:0 16px 80px #15415244; }
+.field::backdrop { background:#0e354975; backdrop-filter:blur(4px); }
+.field h2 { margin:8px 0; }
+.field p { line-height:1.7; }
+.field button.choice { display:block; width:100%; padding:14px; margin:10px 0; }
+.field button.choice:disabled { opacity:.5; }
+.field button.choice.right { opacity:1; background:#208750; }
+.looks { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+.looks button { font-size:24px; background:#e1f3ee; border:0; border-radius:12px; min-height:42px; padding:0; }
+.looks [aria-pressed=true] { outline:3px solid #154152; }
+@media(max-width:760px) {
+  .tour-info { flex-wrap:wrap; justify-content:center; gap:6px; padding:7px; }
+  .tour-info button,.tour-info select { font-size:13px; padding:6px; }
+  .tour-info label { margin:0; }
+  .guide button { font-size:14px; padding:8px 4px; }
+}
+
+/* 立體城鎮與導覽 */
+.viewport { grid-template-columns:minmax(0,1fr) 262px; grid-template-rows:minmax(0,1fr); overflow:hidden; }
+.world { width:100%;height:100%;aspect-ratio:auto;overflow:hidden; background:transparent; }
+.world canvas { display:block;width:100%;height:100%;cursor:grab;touch-action:none; }
+.world canvas:active {cursor:grabbing}
+.world .stop { height:90px;width:104px;transform:translate(-50%,-68%); }
+.stop span { font-size:14px; padding:4px 8px; }
+.camera { position:absolute; bottom:8px; left:12px; display:flex; gap:5px; z-index:4; }
+.camera button { color:#145859;background:#fffdf4;border:none;border-radius:12px;min-width:38px;height:38px;font-weight:800;box-shadow:0 2px 6px #17415a25; }
+.directory { display:flex;flex-direction:column; background:#fffdf5; border-radius:22px;margin-right:12px;padding:16px;min-height:0; }
+.directory strong {font-size:21px}
+.directory p {margin:4px 0 10px;font-size:14px}
+.directory input {font:inherit;font-size:14px;border:1px solid #a8cfc6;border-radius:12px;padding:10px;min-width:0;width:100%}
+.entries {overflow:auto;margin-top:8px}
+.entries button {display:block;width:100%;text-align:left;font-size:15px;padding:10px;color:#17415a;background:transparent;border:none;border-bottom:1px solid #dae9e5}
+.entries small {display:block;color:#236a62;margin:4px 0 0 24px}
+.entries button:hover,.entries .at {background:#dbf4e9;border-radius:12px}
+.tour-info,.guide {width:calc(100% - 24px)}
+@media(max-width:900px){
+  .viewport {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 76px}
+  .directory {margin:0 8px;padding:6px;flex-direction:row;align-items:center;gap:5px;border-radius:14px}
+  .directory strong,.directory>p {display:none}
+  .directory input {width:30%;padding:7px}
+  .entries {display:flex;margin:0;overflow-x:auto}
+  .entries button {min-width:145px;padding:5px}
+  .entries small {margin-left:0}
+  .tour-info .dest {max-width:98px}
+  .tour-info label {margin:0}
+  .tour {min-height:650px}
+}
+
+/* 海島學習與親子複習 */
+.tour-info .family-link { color:#225240; background:#d6f3de; }
+.family { position:relative; max-width:750px;margin:24px auto;padding:0 14px 32px; }
+.family-card { background:#fffdf6; padding:22px; border-radius:22px; box-shadow:var(--shadow); margin-bottom:18px; line-height:1.65; }
+.family-card h2,.family-card h3 {margin:4px 0 12px}
+.family-card small {font-weight:800;color:#136953}
+.family-card details {padding:10px 14px;margin:10px 0;background:#e5f5ee;border-radius:12px}
+.family-card summary {cursor:pointer;font-weight:bold;color:#145859}
+.family-card .btn {margin-top:10px}
+.family-card ol {display:grid;grid-template-columns:1fr 1fr;gap:8px 32px}
+.world .stop.here span {background:#ffdf72;box-shadow:0 0 0 3px #fff9,0 3px 8px #18475855}
+@media(max-width:1000px){.tour-info {gap:6px;flex-wrap:wrap}.tour-info button {padding:7px 10px}}
+@media(max-width:540px){.family-card ol{grid-template-columns:1fr}.tour-info button{font-size:13px}.tour-info{padding:6px}}
+
+/* 島民在主角、地名和按鈕下方，不攔截點擊或拖曳。 */
+.neighbors { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.neighbor { position:absolute; top:0; left:0; transform-origin:0 0; transition:opacity .16s; }
+.neighbor svg { position:absolute; width:42px; height:50px; left:-21px; top:-48px; overflow:visible; }
+.neighbor.person svg {width:47px;height:56px;left:-23px;top:-54px}
+.neighbor::before {width:32px;height:8px;left:-16px;bottom:-4px}
+.islander .foot-a,.islander .foot-b,.neighbor .tail { transform-box:fill-box; transform-origin:50% 0; }
+.walker.moving .foot-a,.walker.moving .foot-b,.neighbor.walking .foot-a,.neighbor.walking .foot-b { animation:stroll .33s ease-in-out infinite alternate; }
+.walker.moving .foot-b,.neighbor.walking .foot-b { animation-direction:alternate-reverse; }
+.walker.moving .body,.neighbor.walking .body { animation:amble .33s ease-in-out infinite alternate; }
+.neighbor.rabbit.walking svg { animation:leap .54s ease-in-out infinite; }
+.neighbor .tail { transform-origin:100% 100%; animation:wag .54s ease-in-out infinite alternate; }
+.neighbors.still * { animation-play-state:paused!important; }
+@keyframes stroll { from {transform:rotate(-26deg)} to {transform:rotate(26deg)} }
+@keyframes amble { to {transform:translateY(-2px)} }
+@keyframes leap { 50% {transform:translateY(-6px)} }
+@keyframes wag { from {transform:rotate(-15deg)} to {transform:rotate(18deg)} }
+
+/* 島民圖鑑與換裝預覽 */
+.islander {display:block;width:100%;height:auto;overflow:visible;vertical-align:middle}
+.chip .islander {width:29px;flex-shrink:0}
+.landmark .you .islander,.result b .islander,.card b .islander {display:inline-block;width:44px}
+.landmark .you {top:-48px}
+.port .boat {width:82px;line-height:0;filter:drop-shadow(0 5px 1px #47365a20)}
+.avatar-grid button {padding:5px 1px;background:#fff4df}
+.avatar-grid button:nth-child(3n+2),.looks button:nth-child(3n+2) {background:#ffe5ea}
+.avatar-grid button:nth-child(3n),.looks button:nth-child(3n) {background:#e3f6f6}
+.avatar-grid button.selected {border-color:#efac30;background:#ffefb4}
+.avatar-grid .islander,.looks .islander {width:90%;max-width:62px;margin:auto}
+.avatar-grid small {font-size:12px;font-weight:700;color:#573d51;display:block;margin-top:3px}
+.costume {display:flex;align-items:center;justify-content:center;gap:20px;border-radius:20px;background:linear-gradient(135deg,#fff0c7,#ffe5ec);color:#63415d}
+.costume .islander {width:102px;margin:8px 0}
+.costume strong {font-size:1.25rem}
+.field {max-height:92dvh;overflow:auto}
+.looks button {min-width:0}
+.islander .spark-eyes,.islander .head {transform-box:fill-box;transform-origin:center}
+.islander .spark-eyes {animation:twinkle 4.7s infinite}
+.neighbor:nth-child(3n) .spark-eyes {animation-delay:-2.4s}
+.neighbor:nth-child(3n+1) .spark-eyes {animation-delay:-1.3s}
+.walker:not(.moving) .head,.costume .head {animation:tilt 4s ease-in-out infinite}
+.walker.moving .body {animation:skip .31s infinite alternate}
+@keyframes twinkle {0%,92%,96%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+@keyframes tilt {0%,65%,100%{transform:rotate(0)}80%{transform:rotate(-6deg) translateY(-2px)}}
+@keyframes skip {from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-5px) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.islander *,.port .boat{animation:none!important}}
+@media(max-width:440px){.avatar-grid{gap:4px}.avatar-grid small{font-size:10px}.field{padding:16px}}
+.study-topic {font-weight:700;color:#226c65;font-size:.95rem;margin-top:12px}
+.quiz .book-grid {margin:12px 0 20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.quiz .qmeta {flex-wrap:wrap;gap:6px}
+.quiz .question {white-space:pre-line}
+
+.passage,.family-card details p {white-space:pre-line}
