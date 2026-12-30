@@ -820,9 +820,10 @@
         }
         break;
       case 'reset-player':
-        if (confirm('確定要換一位小朋友或重新開始嗎？只會清除一年級進度，六年級進度會完整保留！')) {
+        if (confirm('確定要換一位小朋友或重新開始嗎？只會清除本機一年級進度並登出雲端帳號，六年級進度會完整保留！')) {
+          if (window.GCloud) window.GCloud.logout();
           store = { player: null, stars: {}, wrongs: {}, lastStation: 0, autoSpeak: store.autoSpeak, showZhuyin: store.showZhuyin, fontSize: store.fontSize };
-          saveStore();
+          saveStore(true);
           modal = null;
           quiz = null;
           go('#/');

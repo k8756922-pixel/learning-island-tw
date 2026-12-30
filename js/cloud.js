@@ -123,16 +123,19 @@
       });
 
       let current = cfg.getStore();
+      const defaultAvatar = cfg.grade === 'g1' ? '🐳' : '🧒';
       if (loaded.found && loaded.data) {
         current = mergeData(current, loaded.data);
-        cfg.applyStore(current);
-      } else if (!current.player) {
-        // 新帳號若尚未建角，先幫他帶入名字
-        current = Object.assign({}, current, {
-          player: { name: cleanName, avatar: cfg.grade === 'g1' ? '🐳' : '🧒' }
-        });
-        cfg.applyStore(current);
       }
+      // 永遠將角色顯示名稱與雲端記錄檔帳號名稱同步（保留已選頭像）
+      const prevAvatar = (current.player && current.player.avatar) || defaultAvatar;
+      current = Object.assign({}, current, {
+        player: Object.assign({}, current.player || {}, {
+          name: cleanName,
+          avatar: prevAvatar
+        })
+      });
+      cfg.applyStore(current);
 
       // 把合併後的最新進度寫回雲端
       const saved = await apiCall({
