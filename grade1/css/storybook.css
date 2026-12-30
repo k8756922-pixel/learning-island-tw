@@ -1422,6 +1422,79 @@ html.font-xl .book-left {
   100% { transform: scale(1.5); opacity: 0; }
 }
 
+.btl-pirate-char {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .42));
+  animation: pirateIdle 2.3s ease-in-out infinite;
+}
+.btl-pirate-char .pirate-svg {
+  width: 92px;
+  height: 92px;
+  overflow: visible;
+}
+.pirate-arm {
+  transform-box: fill-box;
+  transform-origin: 85% 82%;
+}
+.pirate-arm.swing {
+  animation: weaponSwing .58s cubic-bezier(.22, 1.35, .36, 1);
+}
+@keyframes pirateIdle {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-5px) rotate(-2deg); }
+}
+@keyframes weaponSwing {
+  0% { transform: rotate(0deg); }
+  28% { transform: rotate(48deg) scale(1.12); }
+  55% { transform: rotate(-92deg) scale(1.22); }
+  80% { transform: rotate(-68deg) scale(1.06); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+.btl-pirate-char.pirate-slash-dash {
+  animation: pirateDash .58s cubic-bezier(.22, 1.3, .36, 1);
+}
+@keyframes pirateDash {
+  0% { transform: translateX(0) scale(1); }
+  35% { transform: translateX(-64px) scale(1.14); }
+  60% { transform: translateX(-72px) scale(1.16) rotate(-6deg); }
+  100% { transform: translateX(0) scale(1); }
+}
+.btl-pirate-char.hit { animation: bossHit .55s ease; }
+.btl-pirate-char.ko { animation: bossKO .9s ease forwards; }
+
+.btl-dizzy {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.5rem;
+  opacity: 0;
+  pointer-events: none;
+}
+.btl-dizzy.spin { animation: dizzySpin .9s ease-out; }
+@keyframes dizzySpin {
+  0% { opacity: 0; transform: translateX(-50%) scale(.5) rotate(0); }
+  25% { opacity: 1; transform: translateX(-50%) scale(1.2) rotate(120deg); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(1) rotate(360deg); }
+}
+.btl-wpn-tag {
+  font-size: 0.7rem;
+  background: rgba(255, 90, 90, .28);
+  border: 1px solid rgba(255, 130, 130, .7);
+  color: #ffd6d6;
+  padding: 1px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.btl-wpn-tag .zy-bpm,
+.btl-skill-tag .zy-bpm { font-size: 0.42em; }
+
 .btl-fighter.lunge { animation: heroLunge .45s cubic-bezier(.22, 1.4, .36, 1); }
 .btl-fighter.pirate-lunge { animation: pirateLunge .45s cubic-bezier(.22, 1.4, .36, 1); }
 .btl-fighter.hit { animation: bossHit .55s ease; }
@@ -1460,21 +1533,25 @@ html.font-xl .book-left {
 .btl-meta { flex: 1; min-width: 0; }
 .btl-meta.right { text-align: right; }
 .btl-name {
-  font-size: 0.96rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
   font-weight: 900;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-shadow: 0 2px 4px rgba(0, 0, 0, .4);
 }
-.btl-name .zy-bpm { color: #d6f4ff; }
+.btl-meta.right .btl-name { justify-content: flex-end; }
+.btl-name .zy-bpm { color: #d6f4ff; font-size: 0.46em; }
 .btl-skill-tag {
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   background: rgba(255, 212, 59, .24);
   border: 1px solid rgba(255, 212, 59, .65);
   color: #ffe88a;
-  padding: 1px 7px;
+  padding: 1px 6px;
   border-radius: 999px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .btl-hp-bar {
   height: 13px;
@@ -1491,10 +1568,17 @@ html.font-xl .book-left {
 }
 .btl-hp-fill.hero { background: linear-gradient(90deg, #34d399, #a3e635); }
 .btl-hp-fill.pirate { background: linear-gradient(90deg, #ff922b, #ff3b30); }
+.btl-hp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
 .btl-hp-num {
   font-size: 0.76rem;
   font-weight: 800;
   color: #d8f4ff;
+  white-space: nowrap;
 }
 .btl-vs {
   display: flex;
@@ -1503,7 +1587,7 @@ html.font-xl .book-left {
   justify-content: center;
   flex-shrink: 0;
   z-index: 2;
-  min-width: 68px;
+  min-width: 48px;
 }
 .btl-vs-badge { font-size: 1.65rem; filter: drop-shadow(0 2px 6px rgba(0,0,0,.45)); }
 .btl-combo {
@@ -1647,8 +1731,9 @@ html.font-xl .book-left {
   .hero-20-grid { grid-template-columns: repeat(4, 1fr); }
   .btl-stage { padding: 8px 10px; }
   .btl-fighter { width: 48px; height: 48px; }
+  .btl-pirate-char, .btl-pirate-char .pirate-svg { width: 68px; height: 68px; }
   .btl-avatar { font-size: 1.65rem; }
-  .btl-skill-tag { display: none; }
+  .btl-skill-tag, .btl-wpn-tag { display: none; }
 }
 
 

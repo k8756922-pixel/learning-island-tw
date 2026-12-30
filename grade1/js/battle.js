@@ -1,12 +1,81 @@
-/* 蔚藍海底王國 — 震撼海賊對戰與浮誇必殺技特效引擎（Canvas 粒子＋畫面震動＋必殺特寫） */
+/* 蔚藍海底王國 — 真實海賊人物拿武器對戰與浮誇必殺技特效引擎 */
 (function () {
   'use strict';
+
+  // 繪製拿著武器的全身卡通海賊 SVG（武器手臂獨立分層，答錯時會高舉揮砍！）
+  function renderPirateSVG(p) {
+    let weaponSvg = '';
+    if (p.weapon === 'trident') {
+      weaponSvg = `
+        <line x1="22" y1="54" x2="8" y2="10" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+        <path d="M2 16 L8 2 L14 16 M8 2 L8 22" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M1 14 Q8 22 15 14" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/>`;
+    } else if (p.weapon === 'anchor') {
+      weaponSvg = `
+        <line x1="22" y1="54" x2="10" y2="14" stroke="#92400e" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="10" cy="14" r="5" fill="none" stroke="#fbbf24" stroke-width="3.5"/>
+        <path d="M2 24 Q10 34 18 24" fill="none" stroke="#fbbf24" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="10" y1="18" x2="10" y2="30" stroke="#fbbf24" stroke-width="4"/>`;
+    } else {
+      // 彎月海賊大砍刀（Cutlass）
+      weaponSvg = `
+        <path d="M21 52 Q6 36 4 12 Q14 22 20 44 Z" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+        <path d="M6 16 Q11 26 16 40" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="21" cy="52" rx="7" ry="3.5" fill="#fbbf24" stroke="#92400e" stroke-width="1.5" transform="rotate(-25 21 52)"/>
+        <line x1="22" y1="54" x2="26" y2="62" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>`;
+    }
+
+    return `
+      <svg class="pirate-svg" viewBox="0 0 110 110" width="96" height="96" aria-label="${p.name}">
+        <!-- 影子 -->
+        <ellipse cx="62" cy="102" rx="28" ry="6" fill="rgba(0,0,0,.32)"/>
+        <!-- 雙腿與海盜靴 -->
+        <rect x="47" y="78" width="11" height="18" rx="4" fill="#1e293b"/>
+        <rect x="64" y="78" width="11" height="18" rx="4" fill="#1e293b"/>
+        <ellipse cx="50" cy="97" rx="9" ry="5" fill="#451a03"/>
+        <ellipse cx="71" cy="97" rx="9" ry="5" fill="#451a03"/>
+        <!-- 海盜大衣與條紋衫 -->
+        <path d="M40 52 Q61 46 82 52 L86 84 Q61 88 36 84 Z" fill="${p.coat}" stroke="#111827" stroke-width="2.2"/>
+        <rect x="52" y="54" width="18" height="28" rx="3" fill="#f8fafc"/>
+        <line x1="52" y1="60" x2="70" y2="60" stroke="#ef4444" stroke-width="3"/>
+        <line x1="52" y1="68" x2="70" y2="68" stroke="#ef4444" stroke-width="3"/>
+        <line x1="52" y1="76" x2="70" y2="76" stroke="#ef4444" stroke-width="3"/>
+        <!-- 金色腰帶與扣環 -->
+        <rect x="40" y="73" width="42" height="7" rx="2" fill="#1f2937"/>
+        <rect x="56" y="71.5" width="10" height="10" rx="2" fill="#fbbf24" stroke="#92400e" stroke-width="1.5"/>
+        <!-- 右手（腰側） -->
+        <path d="M80 56 Q92 64 88 76" fill="none" stroke="${p.coat}" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="88" cy="77" r="5.5" fill="#fed7aa" stroke="#7c2d12" stroke-width="1.5"/>
+        <!-- 頭部 -->
+        <circle cx="61" cy="37" r="18" fill="#fed7aa" stroke="#7c2d12" stroke-width="2"/>
+        <!-- 大鬍子 -->
+        <path d="M44 41 Q45 58 61 60 Q77 58 78 41 Q69 47 61 45 Q53 47 44 41 Z" fill="${p.beard}"/>
+        <!-- 兇兇眉毛、獨眼罩與壞笑 -->
+        <line x1="46" y1="30" x2="76" y2="38" stroke="#111827" stroke-width="2.4"/>
+        <circle cx="54" cy="35" r="4.5" fill="#111827"/>
+        <circle cx="68" cy="35" r="3" fill="#111827"/>
+        <circle cx="67.2" cy="34" r="1" fill="#ffffff"/>
+        <line x1="63" y1="28" x2="73" y2="31" stroke="#111827" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M55 47 Q61 52 68 46" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+        <!-- 海賊三角大帽子與骷髏標誌 -->
+        <path d="M35 25 Q61 4 88 25 Q61 29 35 25 Z" fill="#111827" stroke="#fbbf24" stroke-width="2"/>
+        <path d="M44 23 Q61 12 78 23" fill="none" stroke="#ef4444" stroke-width="3"/>
+        <circle cx="61" cy="17" r="4.2" fill="#f8fafc"/>
+        <circle cx="59.5" cy="16.5" r="1" fill="#111827"/>
+        <circle cx="62.5" cy="16.5" r="1" fill="#111827"/>
+        <!-- 獨立可動的武器手臂（揮砍動畫核心！） -->
+        <g class="pirate-arm" id="btl-pirate-arm">
+          <path d="M44 58 Q30 56 23 52" fill="none" stroke="${p.coat}" stroke-width="9.5" stroke-linecap="round"/>
+          ${weaponSvg}
+          <circle cx="22" cy="53" r="5.5" fill="#fed7aa" stroke="#7c2d12" stroke-width="1.5"/>
+        </g>
+      </svg>`;
+  }
 
   function createBattle(opts) {
     const hero = window.G1Heroes.getByAvatar(opts.avatar);
     const pirate = window.G1Heroes.getPirate(opts.seed || 0);
     const totalQ = Math.max(1, opts.totalQ || 8);
-    // 讓答對約 6 題就能把海賊血量打爆（超有成就感！）
     const baseDmg = Math.ceil(100 / Math.max(4, totalQ - 2));
 
     let heroHp = 100;
@@ -26,11 +95,15 @@
             <div class="btl-fighter" id="btl-hero">
               <span class="btl-avatar">${hero.e}</span>
               <span class="btl-shield" id="btl-shield">🛡️</span>
+              <span class="btl-dizzy" id="btl-dizzy">💫</span>
             </div>
             <div class="btl-meta">
-              <div class="btl-name">${hero.n} <span class="btl-skill-tag">⚡${hero.skill}</span></div>
+              <div class="btl-name">${hero.n}</div>
               <div class="btl-hp-bar"><div class="btl-hp-fill hero" id="btl-hero-hp" style="width:${hPct}%"></div></div>
-              <div class="btl-hp-num" id="btl-hero-num">HP ${hPct} / 100</div>
+              <div class="btl-hp-row">
+                <span class="btl-hp-num" id="btl-hero-num">HP ${hPct} / 100</span>
+                <span class="btl-skill-tag">⚡${hero.skill}</span>
+              </div>
             </div>
           </div>
           <div class="btl-vs">
@@ -39,13 +112,15 @@
           </div>
           <div class="btl-side btl-pirate-side">
             <div class="btl-meta right">
-              <div class="btl-name">${pirate.name} ${pirate.e}</div>
+              <div class="btl-name">${pirate.name}</div>
               <div class="btl-hp-bar"><div class="btl-hp-fill pirate" id="btl-pirate-hp" style="width:${pPct}%"></div></div>
-              <div class="btl-hp-num" id="btl-pirate-num">${defeated ? '💥 已被打跑！' : `HP ${pPct} / 100`}</div>
+              <div class="btl-hp-row right">
+                <span class="btl-wpn-tag">🗡️${pirate.weaponName}</span>
+                <span class="btl-hp-num" id="btl-pirate-num">${defeated ? '💥 已被打飛！' : `HP ${pPct} / 100`}</span>
+              </div>
             </div>
-            <div class="btl-fighter pirate${defeated ? ' ko' : ''}" id="btl-pirate">
-              <span class="btl-avatar">${pirate.boss}</span>
-              <span class="btl-hat">🏴‍☠️</span>
+            <div class="btl-pirate-char${defeated ? ' ko' : ''}" id="btl-pirate">
+              ${renderPirateSVG(pirate)}
             </div>
           </div>
           <div class="btl-pop-layer" id="btl-pop-layer"></div>
@@ -62,7 +137,7 @@
       if (hh) hh.style.width = Math.max(0, heroHp) + '%';
       if (hn) hn.textContent = `HP ${Math.max(0, heroHp)} / 100`;
       if (ph) ph.style.width = Math.max(0, pirateHp) + '%';
-      if (pn) pn.textContent = defeated ? '💥 已被打跑！' : `HP ${Math.max(0, pirateHp)} / 100`;
+      if (pn) pn.textContent = defeated ? '💥 已被打飛！' : `HP ${Math.max(0, pirateHp)} / 100`;
       if (cb) {
         cb.textContent = combo >= 2 ? `🔥 ${combo} 連擊！` : 'VS';
         cb.classList.toggle('hot', combo >= 2);
@@ -116,7 +191,7 @@
       setTimeout(() => v.classList.remove('show'), 520);
     }
 
-    /* ---------- 浮誇 Canvas 必殺技粒子特效 ---------- */
+    /* ---------- 浮誇 Canvas 必殺技＋海賊武器斬擊劍氣特效 ---------- */
     function runCanvasFX(mode, c1, c2) {
       const cvs = document.getElementById('btl-fx-canvas');
       if (!cvs) return;
@@ -130,23 +205,22 @@
 
       if (fxRaf) cancelAnimationFrame(fxRaf);
 
-      const startX = mode === 'pirate' ? W * 0.86 : W * 0.14;
-      const endX = mode === 'pirate' ? W * 0.14 : W * 0.86;
+      const startX = mode === 'pirate_slash' ? W * 0.84 : W * 0.14;
+      const endX = mode === 'pirate_slash' ? W * 0.12 : W * 0.86;
       const midY = H * 0.5;
       const particles = [];
       const shockwaves = [];
       let t = 0;
-      const dur = 0.85;
+      const dur = 0.88;
       let impacted = false;
       let last = performance.now();
 
-      // 發射拖尾粒子
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < 30; i++) {
         particles.push({
           x: startX,
-          y: midY + (Math.random() - 0.5) * 26,
+          y: midY + (Math.random() - 0.5) * 32,
           vx: (endX - startX) * (1.8 + Math.random() * 1.4),
-          vy: (Math.random() - 0.5) * 90,
+          vy: (Math.random() - 0.5) * 100,
           r: 4 + Math.random() * 8,
           c: i % 2 === 0 ? c1 : c2,
           life: 0.45 + Math.random() * 0.35,
@@ -156,20 +230,20 @@
 
       function spawnImpact() {
         impacted = true;
-        shockwaves.push({ x: endX, y: midY, r: 10, maxR: Math.min(W * 0.28, 150), c: c1, life: 1 });
-        shockwaves.push({ x: endX, y: midY, r: 4, maxR: Math.min(W * 0.2, 105), c: '#ffffff', life: 1 });
-        for (let i = 0; i < 42; i++) {
+        shockwaves.push({ x: endX, y: midY, r: 10, maxR: Math.min(W * 0.28, 155), c: c1, life: 1 });
+        shockwaves.push({ x: endX, y: midY, r: 4, maxR: Math.min(W * 0.2, 108), c: '#ffffff', life: 1 });
+        for (let i = 0; i < 46; i++) {
           const ang = Math.random() * Math.PI * 2;
-          const spd = 90 + Math.random() * 260;
+          const spd = 95 + Math.random() * 270;
           particles.push({
             x: endX,
             y: midY,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
-            r: 3.5 + Math.random() * 7.5,
+            r: 3.5 + Math.random() * 8,
             c: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? c1 : c2,
-            life: 0.4 + Math.random() * 0.45,
-            maxLife: 0.85
+            life: 0.42 + Math.random() * 0.45,
+            maxLife: 0.87
           });
         }
       }
@@ -183,77 +257,84 @@
         ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, W, H);
 
-        // 0 ~ 0.35s：華麗主光束／雷電／大砲彈飛過去
-        if (t < 0.38) {
+        if (t < 0.42) {
           const p = Math.min(1, t / 0.26);
           const curX = startX + (endX - startX) * p;
 
-          if (mode === 'laser' || mode === 'wave' || mode === 'ice') {
-            // 超粗能量光束 / 水柱砲
+          if (mode === 'pirate_slash') {
+            // 海賊揮舞武器斬出的巨大新月火焰劍氣！
+            ctx.save();
+            ctx.translate(curX, midY);
+            ctx.shadowColor = c1;
+            ctx.shadowBlur = 28;
+            ctx.strokeStyle = c1;
+            ctx.lineWidth = 18 * (1 - t * 1.4);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(24, 0, 48, Math.PI * 0.65, Math.PI * 1.35);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#fff9db';
+            ctx.lineWidth = 7 * (1 - t * 1.4);
+            ctx.beginPath();
+            ctx.arc(24, 0, 48, Math.PI * 0.72, Math.PI * 1.28);
+            ctx.stroke();
+
+            // 命中時在主角身上畫出交叉斬擊閃光
+            if (p >= 0.88) {
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 6;
+              ctx.beginPath();
+              ctx.moveTo(-26, -26); ctx.lineTo(26, 26);
+              ctx.moveTo(26, -26); ctx.lineTo(-26, 26);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else if (mode === 'laser' || mode === 'wave' || mode === 'ice') {
             const grad = ctx.createLinearGradient(startX, midY, curX, midY);
             grad.addColorStop(0, c2);
             grad.addColorStop(0.6, c1);
             grad.addColorStop(1, '#ffffff');
             ctx.strokeStyle = grad;
-            ctx.lineWidth = 22 * (1 - t * 1.2);
+            ctx.lineWidth = 24 * (1 - t * 1.15);
             ctx.lineCap = 'round';
             ctx.shadowColor = c1;
-            ctx.shadowBlur = 24;
-            ctx.beginPath();
-            ctx.moveTo(startX, midY);
-            ctx.lineTo(curX, midY);
-            ctx.stroke();
-
+            ctx.shadowBlur = 26;
+            ctx.beginPath(); ctx.moveTo(startX, midY); ctx.lineTo(curX, midY); ctx.stroke();
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 8 * (1 - t * 1.2);
-            ctx.beginPath();
-            ctx.moveTo(startX, midY);
-            ctx.lineTo(curX, midY);
-            ctx.stroke();
+            ctx.lineWidth = 9 * (1 - t * 1.15);
+            ctx.beginPath(); ctx.moveTo(startX, midY); ctx.lineTo(curX, midY); ctx.stroke();
           } else if (mode === 'lightning') {
-            // 鋸齒閃電鏈
             ctx.strokeStyle = c1;
-            ctx.lineWidth = 7;
+            ctx.lineWidth = 7.5;
             ctx.shadowColor = '#fff';
-            ctx.shadowBlur = 22;
+            ctx.shadowBlur = 24;
             ctx.beginPath();
             ctx.moveTo(startX, midY);
             const steps = 9;
             for (let s = 1; s <= steps; s++) {
               const lx = startX + (curX - startX) * (s / steps);
-              const ly = midY + (s === steps ? 0 : (Math.random() - 0.5) * 44);
+              const ly = midY + (s === steps ? 0 : (Math.random() - 0.5) * 48);
               ctx.lineTo(lx, ly);
             }
             ctx.stroke();
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2.5;
             ctx.stroke();
-          } else if (mode === 'pirate') {
-            // 海賊大黑砲彈＋火焰尾焰
-            ctx.fillStyle = '#ff5252';
-            ctx.shadowColor = '#ff3b30';
-            ctx.shadowBlur = 22;
-            ctx.beginPath(); ctx.arc(curX + 12, midY, 16, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#1f2937';
-            ctx.beginPath(); ctx.arc(curX, midY, 14, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#ffd43b';
-            ctx.beginPath(); ctx.arc(curX + 5, midY - 5, 4.5, 0, Math.PI * 2); ctx.fill();
           } else {
-            // 旋轉能量球／火球／漩渦／斬擊光弧
             ctx.shadowColor = c1;
-            ctx.shadowBlur = 26;
-            const g = ctx.createRadialGradient(curX, midY, 2, curX, midY, 26);
+            ctx.shadowBlur = 28;
+            const g = ctx.createRadialGradient(curX, midY, 2, curX, midY, 28);
             g.addColorStop(0, '#ffffff');
             g.addColorStop(0.5, c1);
             g.addColorStop(1, 'rgba(255,255,255,0)');
             ctx.fillStyle = g;
-            ctx.beginPath(); ctx.arc(curX, midY, 26, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(curX, midY, 28, 0, Math.PI * 2); ctx.fill();
           }
         }
 
         if (t >= 0.22 && !impacted) spawnImpact();
 
-        // 衝擊波光環
         shockwaves.forEach((sw) => {
           sw.r += (sw.maxR - sw.r) * 11 * dt;
           sw.life -= 2.2 * dt;
@@ -262,14 +343,11 @@
             ctx.globalAlpha = Math.max(0, sw.life);
             ctx.strokeStyle = sw.c;
             ctx.lineWidth = 6 * sw.life;
-            ctx.beginPath();
-            ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
           }
         });
 
-        // 爆發火花粒子
         for (let i = particles.length - 1; i >= 0; i--) {
           const pt = particles[i];
           pt.x += pt.vx * dt;
@@ -283,9 +361,7 @@
           ctx.fillStyle = pt.c;
           ctx.shadowColor = pt.c;
           ctx.shadowBlur = 10;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, pt.r * (pt.life / pt.maxLife), 0, Math.PI * 2);
-          ctx.fill();
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * (pt.life / pt.maxLife), 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
 
@@ -342,19 +418,28 @@
     function triggerPirateAttack() {
       combo = 0;
       const dmg = 18;
-      heroHp = Math.max(15, heroHp - dmg); // 保留最低 15 HP 啟動愛心護盾，保護小一自信心！
+      heroHp = Math.max(15, heroHp - dmg);
 
       const heroEl = document.getElementById('btl-hero');
       const pirateEl = document.getElementById('btl-pirate');
+      const armEl = document.getElementById('btl-pirate-arm');
       const shieldEl = document.getElementById('btl-shield');
+      const dizzyEl = document.getElementById('btl-dizzy');
+
+      // 海賊衝向前方＋高舉武器用力揮砍！
       if (pirateEl) {
-        pirateEl.classList.remove('pirate-lunge');
+        pirateEl.classList.remove('pirate-slash-dash');
         void pirateEl.offsetWidth;
-        pirateEl.classList.add('pirate-lunge');
+        pirateEl.classList.add('pirate-slash-dash');
+      }
+      if (armEl) {
+        armEl.classList.remove('swing');
+        void armEl.offsetWidth;
+        armEl.classList.add('swing');
       }
 
-      showCutIn(`🏴‍☠️ ${pirate.name} 發射海賊大砲！💣`, false);
-      runCanvasFX('pirate', '#ff5252', '#ffd43b');
+      showCutIn(`⚔️ ${pirate.name} 揮出「${pirate.weaponName}」！！`, false);
+      runCanvasFX('pirate_slash', pirate.slashC || '#ff4d4f', '#ffd43b');
       if (window.G1Audio && window.G1Audio.playCannonHit) window.G1Audio.playCannonHit();
 
       setTimeout(() => {
@@ -367,6 +452,11 @@
           shieldEl.classList.remove('pop');
           void shieldEl.offsetWidth;
           shieldEl.classList.add('pop');
+        }
+        if (dizzyEl) {
+          dizzyEl.classList.remove('spin');
+          void dizzyEl.offsetWidth;
+          dizzyEl.classList.add('spin');
         }
         flashScreen('fx-shake-hard');
         flashVignette('rgba(255, 59, 48, 0.72)');

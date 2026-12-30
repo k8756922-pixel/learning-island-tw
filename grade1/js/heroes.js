@@ -27,11 +27,11 @@
   ];
 
   const PIRATES = [
-    { e: '🏴‍☠️', boss: '☠️', name: '黑鬍子海賊王',   taunt: '哈哈！答錯就吃我一記大砲！' },
-    { e: '🏴‍☠️', boss: '🐙', name: '獨眼章魚海盜',   taunt: '我的墨魚炸彈準備好囉！' },
-    { e: '🏴‍☠️', boss: '🦈', name: '鐵鉤大鯊海盜',   taunt: '敢挑戰本海盜嗎？放馬過來！' },
-    { e: '🏴‍☠️', boss: '🦀', name: '紅鉗寶藏海盜',   taunt: '想拿走星星？先過我這關！' },
-    { e: '🏴‍☠️', boss: '👻', name: '幽靈沉船船長',   taunt: '嗚哈哈！來場海底對決吧！' }
+    { id: 'blackbeard', name: '黑鬍子海賊王', coat: '#991b1b', beard: '#1f2937', weapon: 'cutlass', weaponName: '彎月大砍刀', slashC: '#ff4d4f' },
+    { id: 'redbeard',   name: '紅鬍子海盜',   coat: '#1e3a8a', beard: '#b45309', weapon: 'trident', weaponName: '海神三叉戟', slashC: '#38bdf8' },
+    { id: 'ironhook',   name: '鐵鉤海賊船長', coat: '#0f766e', beard: '#374151', weapon: 'anchor',  weaponName: '黃金巨錨錘', slashC: '#fbbf24' },
+    { id: 'flame',      name: '烈焰彎刀海賊', coat: '#7c2d12', beard: '#451a03', weapon: 'cutlass', weaponName: '烈焰大彎刀', slashC: '#fb923c' },
+    { id: 'ghost',      name: '幽靈沉船船長', coat: '#4c1d95', beard: '#475569', weapon: 'trident', weaponName: '閃電三叉戟', slashC: '#c084fc' }
   ];
 
   function getByAvatar(emoji) {
