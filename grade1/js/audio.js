@@ -61,6 +61,44 @@
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((n, i) => tone(n, i * 0.11, 0.28, 'triangle', 0.14));
     },
+    // 震撼必殺技音效（蓄力升頻 → 雷射爆發 → 閃亮和弦）
+    playUltimate() {
+      const c = getCtx();
+      if (!c) return;
+      // 蓄力掃頻
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, c.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(980, c.currentTime + 0.18);
+      g.gain.setValueAtTime(0.001, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.11, c.currentTime + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.22);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(c.currentTime); osc.stop(c.currentTime + 0.24);
+      // 命中爆發重音＋光輝和弦
+      tone(150, 0.19, 0.18, 'square', 0.13);
+      tone(587.33, 0.21, 0.2, 'triangle', 0.15);
+      tone(880, 0.27, 0.25, 'triangle', 0.15);
+      tone(1174.66, 0.33, 0.32, 'triangle', 0.14);
+    },
+    // 海賊大砲受擊音效（低音砲聲＋趣味彈跳）
+    playCannonHit() {
+      const c = getCtx();
+      if (!c) return;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, c.currentTime + 0.16);
+      osc.frequency.exponentialRampToValueAtTime(48, c.currentTime + 0.45);
+      g.gain.setValueAtTime(0.001, c.currentTime + 0.16);
+      g.gain.exponentialRampToValueAtTime(0.18, c.currentTime + 0.19);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.48);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(c.currentTime + 0.16); osc.stop(c.currentTime + 0.5);
+      tone(340, 0.0, 0.14, 'sine', 0.08);
+      tone(220, 0.24, 0.22, 'triangle', 0.1);
+    },
     // 語音朗讀（zh-TW）
     speak(text) {
       if (muted || !('speechSynthesis' in window) || !text) return;

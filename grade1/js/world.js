@@ -516,8 +516,33 @@
       }
 
       const head = sampleAt(subPos);
+      const hero = opts.getHero ? opts.getHero() : null;
       ctx.save();
       ctx.translate(head.x, head.y);
+
+      if (hero && hero.id !== 'sub') {
+        // 海洋英雄親自出航：閃耀金色海流光環＋活潑游動頭像
+        const bobY = Math.sin(time * 5) * 3.5;
+        ctx.translate(0, bobY);
+        const aura = ctx.createRadialGradient(0, 0, 8, 0, 0, 32);
+        aura.addColorStop(0, hero.c1 || '#38bdf8');
+        aura.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#fffdf2';
+        ctx.strokeStyle = '#ffd43b';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.font = '27px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(hero.e, 0, 2);
+        ctx.restore();
+        return;
+      }
+
       const flip = Math.cos(head.angle) < 0 ? -1 : 1;
       ctx.scale(flip, 1);
 

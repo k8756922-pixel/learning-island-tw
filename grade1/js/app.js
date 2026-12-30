@@ -4,15 +4,8 @@
 
   const STATIONS = window.G1_STATIONS || [];
   const STORE_KEY = 'grade1-forest-express-v1';
-  const CONDUCTORS = [
-    { e: '🐳', n: '鯨魚船長' },
-    { e: '🐬', n: '海豚船長' },
-    { e: '🐢', n: '海龜船長' },
-    { e: '🐙', n: '章魚船長' },
-    { e: '🐠', n: '小丑魚船長' },
-    { e: '🦀', n: '螃蟹船長' },
-    { e: '🦭', n: '海豹船長' },
-    { e: '🐧', n: '企鵝船長' }
+  const CONDUCTORS = window.G1Heroes ? window.G1Heroes.HEROES : [
+    { e: '🐳', n: '大翅鯨', skill: '巨浪水柱砲' }
   ];
 
   const $app = document.getElementById('app');
@@ -22,8 +15,9 @@
   let store = loadStore();
   let worldCtrl = null;
   let gameCleanup = null;
+  let battleCtrl = null;
   let quiz = null;
-  let modal = null; // 'stickers' | 'owl' | null
+  let modal = null; // 'stickers' | 'owl' | 'heroes' | null
   let draftConductor = CONDUCTORS[0].e;
 
   function loadStore() {
@@ -222,7 +216,12 @@
       html = viewWorld();
     }
 
-    $app.innerHTML = html + (modal === 'stickers' ? viewStickersModal() : modal === 'owl' ? viewOwlModal() : '');
+    $app.innerHTML = html + (
+      modal === 'stickers' ? viewStickersModal()
+      : modal === 'owl' ? viewOwlModal()
+      : modal === 'heroes' ? viewHeroesModal()
+      : ''
+    );
     if (store.showZhuyin && window.G1Zhuyin) window.G1Zhuyin.annotateDOM($app);
 
     if (isWorld) mountWorld();
@@ -240,7 +239,8 @@
             if (ok) {
               if (store.wrongs[wKey]) { delete store.wrongs[wKey]; saveStore(); }
               burstConfetti();
-              if (window.G1Audio) window.G1Audio.playCorrect();
+              if (battleCtrl) battleCtrl.triggerHeroAttack();
+              else if (window.G1Audio) window.G1Audio.playCorrect();
             } else {
               store.wrongs[wKey] = {
                 sid: st.id,
@@ -253,7 +253,8 @@
                 explain: q.explain
               };
               saveStore();
-              if (window.G1Audio) window.G1Audio.playWrong();
+              if (battleCtrl) battleCtrl.triggerPirateAttack();
+              else if (window.G1Audio) window.G1Audio.playWrong();
             }
           },
           onFinish(results) {
@@ -291,7 +292,7 @@
         <button class="pill" data-act="toggle-mute" title="音效開關">${muted ? '🔇' : '🎵'}</button>
         <button class="pill ${window.GCloud && window.GCloud.getStatus().connected ? 'active' : ''}" data-act="open-cloud" title="跨裝置雲端同步與備份">${window.GCloud && window.GCloud.getStatus().connected ? '☁️ 已同步' : '☁️ 雲端存檔'}</button>
         <a class="pill" href="../index.html" title="前往六年級學習島">🏝️ 六年級島</a>
-        <span class="pill">${p.avatar} ${esc(p.name)}</span>
+        <button class="pill active" data-act="open-heroes" title="點擊更換 21 種海洋英雄頭像">${p.avatar} ${esc(p.name)} ▾</button>
       </header>`;
   }
 
@@ -305,8 +306,8 @@
           <p class="sub">歡迎小一小探險家！開著黃色小潛水艇，和鯨魚、鯊魚、魟魚、水母與海馬一起巡游 8 座海底站，解鎖中央的珊瑚水晶宮吧！</p>
           <div class="field-label">✏️ 請輸入你的名字</div>
           <input id="name-input" class="name-input" maxlength="10" placeholder="例如：小花、阿寶" autocomplete="off" />
-          <div class="field-label">🌊 選一位海洋小船長</div>
-          <div class="conductor-grid">
+          <div class="field-label">🌊 選一位海洋英雄頭像（共 ${CONDUCTORS.length} 種，答對會放專屬絕招！）</div>
+          <div class="conductor-grid hero-20-grid">
             ${CONDUCTORS.map((c) => `
               <button type="button" class="conductor-btn ${c.e === draftConductor ? 'selected' : ''}" data-act="pick-conductor" data-v="${c.e}">
                 <span class="ce">${c.e}</span>
@@ -386,6 +387,7 @@
     worldCtrl = window.G1World.createWorld(canvas, {
       stations: STATIONS,
       initialIndex: store.lastStation || 0,
+      getHero: () => (window.G1Heroes && store.player ? window.G1Heroes.getByAvatar(store.player.avatar) : null),
       getStationStats,
       getAllBadgesCount: totalBadges,
       onSelectStation(st, idx) {
@@ -477,6 +479,14 @@
       };
     });
     const defGame = window.G1Games ? window.G1Games.getDefaultGame(st.id, li) : 'bubble';
+    if (battleCtrl) { battleCtrl.destroy(); battleCtrl = null; }
+    if (window.G1Battle && store.player) {
+      battleCtrl = window.G1Battle.createBattle({
+        avatar: store.player.avatar,
+        seed: STATIONS.indexOf(st) * 7 + li,
+        totalQ: qs.length
+      });
+    }
     quiz = { sid: st.id, li, phase: 'intro', gameMode: defGame, qi: 0, qs, results: [], answered: false, picked: null, earned: 0 };
   }
 
@@ -489,6 +499,7 @@
       const modes = window.G1Games ? window.G1Games.GAME_MODES : [];
       const recId = window.G1Games ? window.G1Games.getDefaultGame(st.id, quiz.li) : 'bubble';
       inner = `
+        ${battleCtrl ? battleCtrl.renderHTML() : ''}
         <div class="quiz-head">
           <span class="quiz-tag">${st.emoji} ${st.name}・${esc(lv.unit)}</span>
           <button class="speak-btn sm" data-act="speak-summary" title="唸出重點">🔊</button>
@@ -514,7 +525,7 @@
           </div>
         </div>`;
     } else if (quiz.phase === 'game') {
-      inner = `<div id="game-root"></div>`;
+      inner = `${battleCtrl ? battleCtrl.renderHTML() : ''}<div id="game-root"></div>`;
     } else if (quiz.phase === 'q') {
       const q = quiz.qs[quiz.qi];
       const total = quiz.qs.length;
@@ -551,6 +562,7 @@
         </div>` : '';
 
       inner = `
+        ${battleCtrl ? battleCtrl.renderHTML() : ''}
         <div class="quiz-head">
           <span class="quiz-tag">${lv.icon} ${esc(lv.name)}</span>
           <span class="pill" style="font-size:.88rem">第 ${quiz.qi + 1} / ${total} 題</span>
@@ -673,6 +685,29 @@
       </div>`;
   }
 
+  function viewHeroesModal() {
+    const cur = store.player ? store.player.avatar : CONDUCTORS[0].e;
+    const curHero = window.G1Heroes ? window.G1Heroes.getByAvatar(cur) : CONDUCTORS[0];
+    return `
+      <div class="modal-bg" data-act="close-bg">
+        <div class="modal-book hero-modal">
+          <div class="modal-head">
+            <h2>🌊 切換海洋英雄頭像（共 ${CONDUCTORS.length} 種）</h2>
+            <button class="back-btn" data-act="close-modal">✖️ 關閉</button>
+          </div>
+          <p style="margin:0 0 10px;color:var(--ink-soft)">目前角色：<b>${curHero.e} ${curHero.n}</b>（專屬絕招：<b>⚡ ${curHero.skill}</b>）。點任一隻海洋生物就能立刻變身，地圖上的角色也會一起變喔！</p>
+          <div class="hero-picker-grid">
+            ${CONDUCTORS.map((h) => `
+              <button type="button" class="hero-pick-card ${h.e === cur ? 'selected' : ''}" data-act="switch-hero" data-v="${h.e}">
+                <span class="hp-e">${h.e}</span>
+                <span class="hp-n">${h.n}</span>
+                <span class="hp-sk">⚡${h.skill}</span>
+              </button>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  }
+
   function viewTreehouse() {
     const d = new Date();
     return `
@@ -719,6 +754,21 @@
       case 'drive-next':
         if (worldCtrl) worldCtrl.driveTo((Number(el.dataset.i) + 1) % STATIONS.length, false);
         break;
+      case 'open-heroes':
+        modal = 'heroes';
+        render();
+        break;
+      case 'switch-hero': {
+        if (store.player) {
+          store.player.avatar = el.dataset.v;
+          saveStore();
+          const h = window.G1Heroes ? window.G1Heroes.getByAvatar(store.player.avatar) : null;
+          toast(h ? `${h.e} 變身成「${h.n}」！絕招：${h.skill}` : '✨ 已更換海洋頭像！');
+        }
+        modal = null;
+        render();
+        break;
+      }
       case 'open-cloud':
         if (window.GCloud) window.GCloud.openModal();
         break;
@@ -805,7 +855,6 @@
             saveStore();
           }
           burstConfetti();
-          if (window.G1Audio) window.G1Audio.playCorrect();
         } else {
           const st = getStation(quiz.sid);
           store.wrongs[wKey] = {
@@ -819,9 +868,15 @@
             explain: q.explain
           };
           saveStore();
-          if (window.G1Audio) window.G1Audio.playWrong();
         }
         render();
+        if (battleCtrl) {
+          if (ok) battleCtrl.triggerHeroAttack();
+          else battleCtrl.triggerPirateAttack();
+        } else if (window.G1Audio) {
+          if (ok) window.G1Audio.playCorrect();
+          else window.G1Audio.playWrong();
+        }
         break;
       }
       case 'quiz-next':
