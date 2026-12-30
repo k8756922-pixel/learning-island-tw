@@ -3,7 +3,7 @@
   'use strict';
 
   // 繪製拿著武器的全身卡通海賊 SVG（武器手臂獨立分層，答錯時會高舉揮砍！）
-  function renderPirateSVG(p) {
+  function renderPirateSVG(p, armId) {
     let weaponSvg = '';
     if (p.weapon === 'trident') {
       weaponSvg = `
@@ -64,7 +64,7 @@
         <circle cx="59.5" cy="16.5" r="1" fill="#111827"/>
         <circle cx="62.5" cy="16.5" r="1" fill="#111827"/>
         <!-- 獨立可動的武器手臂（揮砍動畫核心！） -->
-        <g class="pirate-arm" id="btl-pirate-arm">
+        <g class="pirate-arm" id="${armId || 'btl-pirate-arm'}">
           <path d="M44 58 Q30 56 23 52" fill="none" stroke="${p.coat}" stroke-width="9.5" stroke-linecap="round"/>
           ${weaponSvg}
           <circle cx="22" cy="53" r="5.5" fill="#fed7aa" stroke="#7c2d12" stroke-width="1.5"/>
@@ -83,6 +83,22 @@
     let combo = 0;
     let defeated = false;
     let fxRaf = null;
+    let arenaRaf = null;
+    let arenaTimers = [];
+
+    function clearArena() {
+      arenaTimers.forEach((id) => clearTimeout(id));
+      arenaTimers = [];
+      if (arenaRaf) { cancelAnimationFrame(arenaRaf); arenaRaf = null; }
+      const old = document.getElementById('btl-arena-overlay');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+    }
+
+    function later(fn, ms) {
+      const id = setTimeout(fn, ms);
+      arenaTimers.push(id);
+      return id;
+    }
 
     function renderHTML() {
       const hPct = Math.max(0, Math.min(100, heroHp));
@@ -191,9 +207,9 @@
       setTimeout(() => v.classList.remove('show'), 520);
     }
 
-    /* ---------- 浮誇 Canvas 必殺技＋海賊武器斬擊劍氣特效 ---------- */
-    function runCanvasFX(mode, c1, c2) {
-      const cvs = document.getElementById('btl-fx-canvas');
+    /* ---------- 螢幕中央放大對決舞台（答對／答錯放大至中間施放特效再縮回原位） ---------- */
+    function runCanvasFX(mode, c1, c2, canvasId, isArena) {
+      const cvs = document.getElementById(canvasId || 'btl-fx-canvas');
       if (!cvs) return;
       const rect = cvs.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -203,47 +219,52 @@
       cvs.height = Math.round(H * dpr);
       const ctx = cvs.getContext('2d');
 
-      if (fxRaf) cancelAnimationFrame(fxRaf);
+      if (isArena) {
+        if (arenaRaf) cancelAnimationFrame(arenaRaf);
+      } else {
+        if (fxRaf) cancelAnimationFrame(fxRaf);
+      }
 
-      const startX = mode === 'pirate_slash' ? W * 0.84 : W * 0.14;
-      const endX = mode === 'pirate_slash' ? W * 0.12 : W * 0.86;
+      const startX = mode === 'pirate_slash' ? W * (isArena ? 0.72 : 0.84) : W * (isArena ? 0.28 : 0.14);
+      const endX = mode === 'pirate_slash' ? W * (isArena ? 0.26 : 0.12) : W * (isArena ? 0.74 : 0.86);
       const midY = H * 0.5;
+      const scaleMul = isArena ? 2.15 : 1;
       const particles = [];
       const shockwaves = [];
       let t = 0;
-      const dur = 0.88;
+      const dur = isArena ? 0.96 : 0.88;
       let impacted = false;
       let last = performance.now();
 
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < (isArena ? 46 : 30); i++) {
         particles.push({
           x: startX,
-          y: midY + (Math.random() - 0.5) * 32,
-          vx: (endX - startX) * (1.8 + Math.random() * 1.4),
-          vy: (Math.random() - 0.5) * 100,
-          r: 4 + Math.random() * 8,
+          y: midY + (Math.random() - 0.5) * 44 * scaleMul,
+          vx: (endX - startX) * (1.7 + Math.random() * 1.4),
+          vy: (Math.random() - 0.5) * 140 * scaleMul,
+          r: (4 + Math.random() * 8) * (isArena ? 1.55 : 1),
           c: i % 2 === 0 ? c1 : c2,
-          life: 0.45 + Math.random() * 0.35,
-          maxLife: 0.8
+          life: 0.45 + Math.random() * 0.4,
+          maxLife: 0.85
         });
       }
 
       function spawnImpact() {
         impacted = true;
-        shockwaves.push({ x: endX, y: midY, r: 10, maxR: Math.min(W * 0.28, 155), c: c1, life: 1 });
-        shockwaves.push({ x: endX, y: midY, r: 4, maxR: Math.min(W * 0.2, 108), c: '#ffffff', life: 1 });
-        for (let i = 0; i < 46; i++) {
+        shockwaves.push({ x: endX, y: midY, r: 14, maxR: Math.min(W * 0.34, 155 * scaleMul), c: c1, life: 1 });
+        shockwaves.push({ x: endX, y: midY, r: 6, maxR: Math.min(W * 0.24, 108 * scaleMul), c: '#ffffff', life: 1 });
+        for (let i = 0; i < (isArena ? 72 : 46); i++) {
           const ang = Math.random() * Math.PI * 2;
-          const spd = 95 + Math.random() * 270;
+          const spd = (105 + Math.random() * 290) * (isArena ? 1.35 : 1);
           particles.push({
             x: endX,
             y: midY,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
-            r: 3.5 + Math.random() * 8,
+            r: (3.5 + Math.random() * 8) * (isArena ? 1.6 : 1),
             c: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? c1 : c2,
-            life: 0.42 + Math.random() * 0.45,
-            maxLife: 0.87
+            life: 0.45 + Math.random() * 0.48,
+            maxLife: 0.92
           });
         }
       }
@@ -257,36 +278,34 @@
         ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, W, H);
 
-        if (t < 0.42) {
+        if (t < 0.46) {
           const p = Math.min(1, t / 0.26);
           const curX = startX + (endX - startX) * p;
 
           if (mode === 'pirate_slash') {
-            // 海賊揮舞武器斬出的巨大新月火焰劍氣！
             ctx.save();
             ctx.translate(curX, midY);
             ctx.shadowColor = c1;
-            ctx.shadowBlur = 28;
+            ctx.shadowBlur = 34 * scaleMul;
             ctx.strokeStyle = c1;
-            ctx.lineWidth = 18 * (1 - t * 1.4);
+            ctx.lineWidth = 20 * scaleMul * Math.max(0.25, 1 - t * 1.35);
             ctx.lineCap = 'round';
             ctx.beginPath();
-            ctx.arc(24, 0, 48, Math.PI * 0.65, Math.PI * 1.35);
+            ctx.arc(28 * scaleMul, 0, 56 * scaleMul, Math.PI * 0.62, Math.PI * 1.38);
             ctx.stroke();
 
             ctx.strokeStyle = '#fff9db';
-            ctx.lineWidth = 7 * (1 - t * 1.4);
+            ctx.lineWidth = 8 * scaleMul * Math.max(0.25, 1 - t * 1.35);
             ctx.beginPath();
-            ctx.arc(24, 0, 48, Math.PI * 0.72, Math.PI * 1.28);
+            ctx.arc(28 * scaleMul, 0, 56 * scaleMul, Math.PI * 0.70, Math.PI * 1.30);
             ctx.stroke();
 
-            // 命中時在主角身上畫出交叉斬擊閃光
-            if (p >= 0.88) {
+            if (p >= 0.85) {
               ctx.strokeStyle = '#ffffff';
-              ctx.lineWidth = 6;
+              ctx.lineWidth = 7 * scaleMul;
               ctx.beginPath();
-              ctx.moveTo(-26, -26); ctx.lineTo(26, 26);
-              ctx.moveTo(26, -26); ctx.lineTo(-26, 26);
+              ctx.moveTo(-34 * scaleMul, -34 * scaleMul); ctx.lineTo(34 * scaleMul, 34 * scaleMul);
+              ctx.moveTo(34 * scaleMul, -34 * scaleMul); ctx.lineTo(-34 * scaleMul, 34 * scaleMul);
               ctx.stroke();
             }
             ctx.restore();
@@ -296,53 +315,53 @@
             grad.addColorStop(0.6, c1);
             grad.addColorStop(1, '#ffffff');
             ctx.strokeStyle = grad;
-            ctx.lineWidth = 24 * (1 - t * 1.15);
+            ctx.lineWidth = 26 * scaleMul * Math.max(0.25, 1 - t * 1.15);
             ctx.lineCap = 'round';
             ctx.shadowColor = c1;
-            ctx.shadowBlur = 26;
+            ctx.shadowBlur = 30 * scaleMul;
             ctx.beginPath(); ctx.moveTo(startX, midY); ctx.lineTo(curX, midY); ctx.stroke();
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 9 * (1 - t * 1.15);
+            ctx.lineWidth = 10 * scaleMul * Math.max(0.25, 1 - t * 1.15);
             ctx.beginPath(); ctx.moveTo(startX, midY); ctx.lineTo(curX, midY); ctx.stroke();
           } else if (mode === 'lightning') {
             ctx.strokeStyle = c1;
-            ctx.lineWidth = 7.5;
+            ctx.lineWidth = 8.5 * scaleMul;
             ctx.shadowColor = '#fff';
-            ctx.shadowBlur = 24;
+            ctx.shadowBlur = 28 * scaleMul;
             ctx.beginPath();
             ctx.moveTo(startX, midY);
-            const steps = 9;
+            const steps = 10;
             for (let s = 1; s <= steps; s++) {
               const lx = startX + (curX - startX) * (s / steps);
-              const ly = midY + (s === steps ? 0 : (Math.random() - 0.5) * 48);
+              const ly = midY + (s === steps ? 0 : (Math.random() - 0.5) * 58 * scaleMul);
               ctx.lineTo(lx, ly);
             }
             ctx.stroke();
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2.5;
+            ctx.lineWidth = 3 * scaleMul;
             ctx.stroke();
           } else {
             ctx.shadowColor = c1;
-            ctx.shadowBlur = 28;
-            const g = ctx.createRadialGradient(curX, midY, 2, curX, midY, 28);
+            ctx.shadowBlur = 32 * scaleMul;
+            const g = ctx.createRadialGradient(curX, midY, 4, curX, midY, 34 * scaleMul);
             g.addColorStop(0, '#ffffff');
             g.addColorStop(0.5, c1);
             g.addColorStop(1, 'rgba(255,255,255,0)');
             ctx.fillStyle = g;
-            ctx.beginPath(); ctx.arc(curX, midY, 28, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(curX, midY, 34 * scaleMul, 0, Math.PI * 2); ctx.fill();
           }
         }
 
         if (t >= 0.22 && !impacted) spawnImpact();
 
         shockwaves.forEach((sw) => {
-          sw.r += (sw.maxR - sw.r) * 11 * dt;
-          sw.life -= 2.2 * dt;
+          sw.r += (sw.maxR - sw.r) * 10 * dt;
+          sw.life -= 2.1 * dt;
           if (sw.life > 0) {
             ctx.save();
             ctx.globalAlpha = Math.max(0, sw.life);
             ctx.strokeStyle = sw.c;
-            ctx.lineWidth = 6 * sw.life;
+            ctx.lineWidth = 7 * scaleMul * sw.life;
             ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
           }
@@ -360,20 +379,138 @@
           ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
           ctx.fillStyle = pt.c;
           ctx.shadowColor = pt.c;
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = 12;
           ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * (pt.life / pt.maxLife), 0, Math.PI * 2); ctx.fill();
           ctx.restore();
         }
 
         ctx.restore();
         if (t < dur || particles.length > 0) {
-          fxRaf = requestAnimationFrame(frame);
+          const next = requestAnimationFrame(frame);
+          if (isArena) arenaRaf = next; else fxRaf = next;
         } else {
           ctx.clearRect(0, 0, cvs.width, cvs.height);
-          fxRaf = null;
+          if (isArena) arenaRaf = null; else fxRaf = null;
         }
       }
-      fxRaf = requestAnimationFrame(frame);
+      const first = requestAnimationFrame(frame);
+      if (isArena) arenaRaf = first; else fxRaf = first;
+    }
+
+    function playCenterClash(opts) {
+      clearArena();
+      const overlay = document.createElement('div');
+      overlay.id = 'btl-arena-overlay';
+      overlay.className = 'btl-arena-overlay ' + (opts.isHero ? 'hero-turn' : 'pirate-turn');
+      overlay.style.setProperty('--fx1', opts.c1);
+      overlay.style.setProperty('--fx2', opts.c2);
+
+      overlay.innerHTML = `
+        <div class="arena-backdrop"></div>
+        <div class="arena-stage">
+          <canvas class="arena-canvas" id="btl-arena-canvas"></canvas>
+          <div class="arena-banner ${opts.isHero ? 'hero-cut' : 'pirate-cut'}" id="btl-arena-banner">${opts.banner}</div>
+          <div class="arena-fighters">
+            <div class="arena-fighter arena-hero" id="btl-arena-hero" style="background:linear-gradient(135deg,${hero.c1},${hero.c2})">
+              <span class="arena-hero-emoji">${hero.e}</span>
+              <span class="arena-shield" id="btl-arena-shield">🛡️</span>
+              <span class="arena-dizzy" id="btl-arena-dizzy">💫</span>
+              <div class="arena-label">${hero.n}</div>
+            </div>
+            <div class="arena-fighter arena-pirate" id="btl-arena-pirate">
+              ${renderPirateSVG(pirate, 'btl-arena-pirate-arm')}
+              <div class="arena-label pirate-lbl">${pirate.name}</div>
+            </div>
+          </div>
+          <div class="arena-pop-layer" id="btl-arena-pop"></div>
+        </div>`;
+
+      document.body.appendChild(overlay);
+      if (window.G1Zhuyin && window.G1Zhuyin.annotateDOM && document.querySelector('#btl-stage .zy-bpm')) {
+        window.G1Zhuyin.annotateDOM(overlay);
+      }
+
+      // 點擊畫面可在攻擊動畫後提早返回
+      let canDismiss = false;
+      overlay.addEventListener('click', () => { if (canDismiss) closeArena(); });
+
+      function closeArena() {
+        if (!overlay.parentNode || overlay.classList.contains('leaving')) return;
+        overlay.classList.remove('active');
+        overlay.classList.add('leaving');
+        later(() => clearArena(), 340);
+      }
+
+      // 1. 放大滑入螢幕正中央
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => overlay.classList.add('active'));
+      });
+
+      // 2. 雙方就定位後使出浮誇大絕招或揮舞武器！
+      later(() => {
+        canDismiss = true;
+        const aHero = document.getElementById('btl-arena-hero');
+        const aPirate = document.getElementById('btl-arena-pirate');
+        const aArm = document.getElementById('btl-arena-pirate-arm');
+        const aShield = document.getElementById('btl-arena-shield');
+        const aDizzy = document.getElementById('btl-arena-dizzy');
+        const aPop = document.getElementById('btl-arena-pop');
+
+        if (opts.isHero) {
+          if (aHero) aHero.classList.add('arena-hero-lunge');
+          runCanvasFX(opts.fxMode, opts.c1, opts.c2, 'btl-arena-canvas', true);
+          if (window.G1Audio && window.G1Audio.playUltimate) window.G1Audio.playUltimate();
+        } else {
+          if (aPirate) aPirate.classList.add('arena-pirate-dash');
+          if (aArm) aArm.classList.add('swing');
+          runCanvasFX('pirate_slash', opts.c1, opts.c2, 'btl-arena-canvas', true);
+          if (window.G1Audio && window.G1Audio.playCannonHit) window.G1Audio.playCannonHit();
+        }
+
+        // 3. 命中瞬間：大爆炸、震撼震動、大傷害數字、同步扣血條
+        later(() => {
+          if (opts.isHero) {
+            if (aPirate) aPirate.classList.add(opts.justDefeated ? 'ko' : 'hit');
+            flashScreen('fx-shake-soft');
+            flashVignette(opts.c1);
+          } else {
+            if (aHero) aHero.classList.add('hero-hit');
+            if (aShield) aShield.classList.add('pop');
+            if (aDizzy) aDizzy.classList.add('spin');
+            flashScreen('fx-shake-hard');
+            flashVignette('rgba(255, 59, 48, 0.72)');
+          }
+
+          if (aPop) {
+            const d = document.createElement('div');
+            d.className = 'arena-dmg ' + opts.dmgCls;
+            d.style.left = opts.isHero ? '72%' : '28%';
+            d.textContent = opts.dmgText;
+            aPop.appendChild(d);
+          }
+
+          updateBars();
+          spawnFloatText(opts.dmgText, opts.isHero ? 'right' : 'left', opts.dmgCls);
+
+          if (opts.justDefeated) {
+            later(() => {
+              const b = document.getElementById('btl-arena-banner');
+              if (b) b.textContent = '🏆 海賊被打飛啦！寶藏掉滿地！';
+              if (aPop) {
+                const tr = document.createElement('div');
+                tr.className = 'arena-dmg crit';
+                tr.style.left = '72%';
+                tr.style.top = '32%';
+                tr.textContent = '💰💎⭐';
+                aPop.appendChild(tr);
+              }
+            }, 260);
+          }
+        }, 230);
+
+        // 4. 攻擊演出結束，縮回原本頂部戰鬥列的位置
+        later(() => closeArena(), opts.justDefeated ? 1480 : 1120);
+      }, 250);
     }
 
     function triggerHeroAttack() {
@@ -384,35 +521,16 @@
       const justDefeated = pirateHp === 0 && !defeated;
       if (justDefeated) defeated = true;
 
-      const heroEl = document.getElementById('btl-hero');
-      const pirateEl = document.getElementById('btl-pirate');
-      if (heroEl) {
-        heroEl.classList.remove('lunge');
-        void heroEl.offsetWidth;
-        heroEl.classList.add('lunge');
-      }
-
-      showCutIn(`${hero.proj} ${hero.skill}！！${isCrit ? ' 🔥爆擊！' : ''}`, true);
-      runCanvasFX(hero.fx, hero.c1, hero.c2);
-      if (window.G1Audio && window.G1Audio.playUltimate) window.G1Audio.playUltimate();
-
-      setTimeout(() => {
-        if (pirateEl) {
-          pirateEl.classList.remove('hit');
-          void pirateEl.offsetWidth;
-          pirateEl.classList.add('hit');
-        }
-        flashScreen('fx-shake-soft');
-        flashVignette(hero.c1);
-        spawnFloatText(isCrit ? `💥 -${dmg} 爆擊！` : `⚡ -${dmg}`, 'right', isCrit ? 'crit' : 'hero-dmg');
-        updateBars();
-        if (justDefeated) {
-          setTimeout(() => {
-            showCutIn('🏆 海賊被打飛啦！寶藏掉滿地！', true);
-            spawnFloatText('💰💎⭐', 'right', 'crit');
-          }, 420);
-        }
-      }, 210);
+      playCenterClash({
+        isHero: true,
+        fxMode: hero.fx,
+        c1: hero.c1,
+        c2: hero.c2,
+        banner: `${hero.proj} ${hero.skill}！！${isCrit ? ' 🔥爆擊！' : ''}`,
+        dmgText: isCrit ? `💥 -${dmg} 爆擊！` : `⚡ -${dmg}`,
+        dmgCls: isCrit ? 'crit' : 'hero-dmg',
+        justDefeated
+      });
     }
 
     function triggerPirateAttack() {
@@ -420,52 +538,20 @@
       const dmg = 18;
       heroHp = Math.max(15, heroHp - dmg);
 
-      const heroEl = document.getElementById('btl-hero');
-      const pirateEl = document.getElementById('btl-pirate');
-      const armEl = document.getElementById('btl-pirate-arm');
-      const shieldEl = document.getElementById('btl-shield');
-      const dizzyEl = document.getElementById('btl-dizzy');
-
-      // 海賊衝向前方＋高舉武器用力揮砍！
-      if (pirateEl) {
-        pirateEl.classList.remove('pirate-slash-dash');
-        void pirateEl.offsetWidth;
-        pirateEl.classList.add('pirate-slash-dash');
-      }
-      if (armEl) {
-        armEl.classList.remove('swing');
-        void armEl.offsetWidth;
-        armEl.classList.add('swing');
-      }
-
-      showCutIn(`⚔️ ${pirate.name} 揮出「${pirate.weaponName}」！！`, false);
-      runCanvasFX('pirate_slash', pirate.slashC || '#ff4d4f', '#ffd43b');
-      if (window.G1Audio && window.G1Audio.playCannonHit) window.G1Audio.playCannonHit();
-
-      setTimeout(() => {
-        if (heroEl) {
-          heroEl.classList.remove('hero-hit');
-          void heroEl.offsetWidth;
-          heroEl.classList.add('hero-hit');
-        }
-        if (shieldEl) {
-          shieldEl.classList.remove('pop');
-          void shieldEl.offsetWidth;
-          shieldEl.classList.add('pop');
-        }
-        if (dizzyEl) {
-          dizzyEl.classList.remove('spin');
-          void dizzyEl.offsetWidth;
-          dizzyEl.classList.add('spin');
-        }
-        flashScreen('fx-shake-hard');
-        flashVignette('rgba(255, 59, 48, 0.72)');
-        spawnFloatText(`💥 -${dmg}`, 'left', 'pirate-dmg');
-        updateBars();
-      }, 220);
+      playCenterClash({
+        isHero: false,
+        fxMode: 'pirate_slash',
+        c1: pirate.slashC || '#ff4d4f',
+        c2: '#ffd43b',
+        banner: `⚔️ ${pirate.name} 揮出「${pirate.weaponName}」！！`,
+        dmgText: `💥 -${dmg}`,
+        dmgCls: 'pirate-dmg',
+        justDefeated: false
+      });
     }
 
     function destroy() {
+      clearArena();
       if (fxRaf) cancelAnimationFrame(fxRaf);
     }
 
