@@ -6,6 +6,7 @@
   let creds = null; // { name, pin }
   let state = { syncing: false, lastSync: 0, error: '' };
   let pushTimer = null;
+  let dirty = false;
   let modalEl = null;
 
   function credKey() {
@@ -76,6 +77,19 @@
     if (Array.isArray(local.visited) || Array.isArray(remote.visited)) {
       const set = new Set([...(local.visited || []), ...(remote.visited || [])]);
       out.visited = Array.from(set);
+    }
+    // 合併 done（一年級每關最佳紀錄）
+    if (local.done || remote.done) {
+      const done = Object.assign({}, local.done || {});
+      const rDone = remote.done || {};
+      Object.keys(rDone).forEach((k) => {
+        const a = done[k];
+        const b = rDone[k];
+        if (!a || (b && ((b.correct || 0) > (a.correct || 0) || (b.at || 0) > (a.at || 0)))) {
+          done[k] = b;
+        }
+      });
+      out.done = done;
     }
     // 保留最新的 wrongs（一年級）
     if (remote.wrongs || local.wrongs) {
@@ -162,6 +176,8 @@
 
   async function pushNow() {
     if (!cfg || !creds || !creds.name || !creds.pin) return;
+    clearTimeout(pushTimer);
+    dirty = false;
     state.syncing = true;
     notify();
     try {
@@ -176,6 +192,7 @@
       state.error = '';
     } catch (err) {
       state.error = err.message || '同步失敗';
+      dirty = true;
     } finally {
       state.syncing = false;
       notify();
@@ -184,8 +201,30 @@
 
   function pushSoon() {
     if (!creds || !creds.name) return;
+    dirty = true;
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => { pushNow(); }, 900);
+    pushTimer = setTimeout(() => { pushNow(); }, 600);
+  }
+
+  function flushKeepalive() {
+    if (!dirty || !cfg || !creds || !creds.name || !creds.pin) return;
+    if (typeof fetch !== 'function' || location.protocol === 'file:') return;
+    clearTimeout(pushTimer);
+    dirty = false;
+    try {
+      fetch('/api/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          action: 'save',
+          grade: cfg.grade,
+          name: creds.name,
+          pin: creds.pin,
+          data: cfg.getStore()
+        })
+      }).catch(() => {});
+    } catch (e) { /* ignore */ }
   }
 
   function logout() {
@@ -383,6 +422,14 @@
     cfg = options;
     creds = loadCreds();
     notify();
+    if (typeof window !== 'undefined' && !window.__liCloudLifecycleBound) {
+      window.__liCloudLifecycleBound = true;
+      window.addEventListener('pagehide', flushKeepalive);
+      window.addEventListener('beforeunload', flushKeepalive);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushKeepalive();
+      });
+    }
     // 若先前已登入過雲端帳號，啟動時自動拉取並合併最新進度
     if (creds && creds.name && creds.pin && typeof location !== 'undefined' && location.protocol !== 'file:') {
       loginAndSync(creds.name, creds.pin).catch(() => { /* 靜默降級本機 */ });

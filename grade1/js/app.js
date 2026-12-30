@@ -27,7 +27,10 @@
         return {
           player: s.player || null,
           stars: s.stars || {},
+          done: s.done || {},
           wrongs: s.wrongs || {},
+          lastPlace: s.lastPlace || null,
+          inProgress: s.inProgress || null,
           lastStation: typeof s.lastStation === 'number' ? s.lastStation : 0,
           autoSpeak: !!s.autoSpeak,
           showZhuyin: s.showZhuyin !== false,
@@ -35,12 +38,15 @@
         };
       }
     } catch (e) { /* ignore */ }
-    return { player: null, stars: {}, wrongs: {}, lastStation: 0, autoSpeak: false, showZhuyin: true, fontSize: 'lg' };
+    return { player: null, stars: {}, done: {}, wrongs: {}, lastPlace: null, inProgress: null, lastStation: 0, autoSpeak: false, showZhuyin: true, fontSize: 'lg' };
   }
 
-  function saveStore(skipCloud) {
+  function saveStore(skipCloud, immediate) {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* ignore */ }
-    if (!skipCloud && window.GCloud) window.GCloud.pushSoon();
+    if (!skipCloud && window.GCloud) {
+      if (immediate && window.GCloud.pushNow) window.GCloud.pushNow();
+      else window.GCloud.pushSoon();
+    }
   }
 
   function applyFontSize() {
@@ -54,7 +60,7 @@
       grade: 'g1',
       getStore: () => store,
       applyStore(next) {
-        store = Object.assign({ player: null, stars: {}, wrongs: {}, lastStation: 0, autoSpeak: false, showZhuyin: true, fontSize: 'lg' }, next);
+        store = Object.assign({ player: null, stars: {}, done: {}, wrongs: {}, lastPlace: null, inProgress: null, lastStation: 0, autoSpeak: false, showZhuyin: true, fontSize: 'lg' }, next);
         saveStore(true);
         applyFontSize();
         render();
@@ -365,6 +371,14 @@
   }
 
   function renderDockInner(st, idx, stats) {
+    let resumeBtn = '';
+    if (store.inProgress && getStation(store.inProgress.sid)) {
+      const rSt = getStation(store.inProgress.sid);
+      resumeBtn = `<button class="wood-btn leaf sm" data-act="nav" data-to="#/quiz/${rSt.id}/${store.inProgress.li}" title="接續上次未答完的題目">▶ 繼續第 ${store.inProgress.qi + 1} 題</button>`;
+    } else if (store.lastPlace && getStation(store.lastPlace.sid)) {
+      const lp = store.lastPlace;
+      resumeBtn = `<button class="wood-btn leaf sm" data-act="nav" data-to="#/quiz/${lp.sid}/${lp.nextLi}" title="直接接著上次完成的範圍繼續闖關">▶ 繼續上次進度</button>`;
+    }
     return `
       <div class="sd-icon">${st.emoji}</div>
       <div class="sd-info">
@@ -376,6 +390,7 @@
         <div class="sd-desc">${st.desc}（點地圖上的海底泡泡站就能開潛水艇過去喔！）</div>
       </div>
       <div class="sd-actions">
+        ${resumeBtn}
         <button class="wood-btn paper sm" data-act="drive-next" data-i="${idx}">🫧 下一站</button>
         <button class="wood-btn honey sm" data-act="nav" data-to="#/station/${st.id}">🐚 進站探險</button>
       </div>`;
@@ -419,10 +434,20 @@
     const stats = getStationStats(st);
     const stops = st.levels.map((lv, li) => {
       const s = starsOf(st.id, li);
+      const dKey = st.id + '-' + li;
+      const doneRec = store.done && store.done[dKey];
+      const isResuming = store.inProgress && store.inProgress.sid === st.id && store.inProgress.li === li && store.inProgress.qi > 0;
       const gmId = window.G1Games ? window.G1Games.getDefaultGame(st.id, li) : 'bubble';
       const gm = window.G1Games ? window.G1Games.GAME_MODES.find((m) => m.id === gmId) : null;
+      const statusText = isResuming
+        ? `📌 續玩第 ${store.inProgress.qi + 1}/${lv.questions.length} 題 →`
+        : s > 0
+          ? (doneRec ? `✅ 最佳 ${doneRec.correct}/${doneRec.total}・再玩 →` : '✅ 已完成・再玩 →')
+          : doneRec
+            ? `📝 已練習 ${doneRec.correct}/${doneRec.total}・再挑戰 →`
+            : '出發闖關 →';
       return `
-        <button class="stop-card ${s > 0 ? 'cleared' : ''}" style="--accent:${st.color}" data-act="nav" data-to="#/quiz/${st.id}/${li}">
+        <button class="stop-card ${s > 0 || doneRec ? 'cleared' : ''}" style="--accent:${st.color}" data-act="nav" data-to="#/quiz/${st.id}/${li}">
           <div class="sc-top">
             <span class="sc-icon">${lv.icon}</span>
             <span class="sc-stars">${starStr(s)}</span>
@@ -431,7 +456,7 @@
           <div class="sc-unit">${esc(lv.unit)}</div>
           <div class="sc-meta">
             <span>${gm ? `${gm.icon} ${gm.name}` : `共 ${lv.questions.length} 題`}</span>
-            <span>${s > 0 ? '再玩一次 →' : '出發闖關 →'}</span>
+            <span>${statusText}</span>
           </div>
         </button>`;
     }).join('');
@@ -487,7 +512,24 @@
         totalQ: qs.length
       });
     }
-    quiz = { sid: st.id, li, phase: 'intro', gameMode: defGame, qi: 0, qs, results: [], answered: false, picked: null, earned: 0 };
+    const savedProg = store.inProgress && store.inProgress.sid === st.id && store.inProgress.li === li && store.inProgress.qi > 0 && store.inProgress.qi < qs.length
+      ? store.inProgress
+      : null;
+    quiz = {
+      sid: st.id,
+      li,
+      phase: savedProg ? 'q' : 'intro',
+      gameMode: defGame,
+      qi: savedProg ? savedProg.qi : 0,
+      qs,
+      results: savedProg && Array.isArray(savedProg.results) ? savedProg.results.slice(0, savedProg.qi) : [],
+      answered: false,
+      picked: null,
+      earned: 0
+    };
+    if (savedProg) {
+      setTimeout(() => toast(`📌 已自動接續上次進度：第 ${savedProg.qi + 1} / ${qs.length} 題！`), 120);
+    }
   }
 
   function viewQuiz(st) {
@@ -608,7 +650,24 @@
 
     const key = st.id + '-' + quiz.li;
     store.stars[key] = Math.max(store.stars[key] || 0, s);
-    saveStore();
+    store.done = store.done || {};
+    const prevDone = store.done[key];
+    store.done[key] = {
+      correct: Math.max((prevDone && prevDone.correct) || 0, correct),
+      total: quiz.qs.length,
+      stars: store.stars[key],
+      at: Date.now()
+    };
+    store.lastPlace = {
+      sid: st.id,
+      li: quiz.li,
+      nextLi: quiz.li + 1 < st.levels.length ? quiz.li + 1 : quiz.li,
+      stationName: st.name,
+      stationEmoji: st.emoji,
+      levelName: st.levels[quiz.li].name
+    };
+    store.inProgress = null;
+    saveStore(false, true);
 
     quiz.earned = s;
     quiz.phase = 'result';
@@ -822,7 +881,7 @@
       case 'reset-player':
         if (confirm('確定要換一位小朋友或重新開始嗎？只會清除本機一年級進度並登出雲端帳號，六年級進度會完整保留！')) {
           if (window.GCloud) window.GCloud.logout();
-          store = { player: null, stars: {}, wrongs: {}, lastStation: 0, autoSpeak: store.autoSpeak, showZhuyin: store.showZhuyin, fontSize: store.fontSize };
+          store = { player: null, stars: {}, done: {}, wrongs: {}, lastPlace: null, inProgress: null, lastStation: 0, autoSpeak: store.autoSpeak, showZhuyin: store.showZhuyin, fontSize: store.fontSize };
           saveStore(true);
           modal = null;
           quiz = null;
@@ -853,7 +912,6 @@
         if (ok) {
           if (store.wrongs[wKey]) {
             delete store.wrongs[wKey];
-            saveStore();
           }
           burstConfetti();
         } else {
@@ -868,8 +926,15 @@
             answerText: q.options[q.answer],
             explain: q.explain
           };
-          saveStore();
         }
+        // 每答一題就立刻自動存檔當前進度，關掉網頁下次也能從下一題接著玩！
+        store.inProgress = {
+          sid: quiz.sid,
+          li: quiz.li,
+          qi: Math.min(quiz.qs.length - 1, quiz.qi + 1),
+          results: quiz.results.slice()
+        };
+        saveStore();
         render();
         if (battleCtrl) {
           if (ok) battleCtrl.triggerHeroAttack();
@@ -895,6 +960,8 @@
         const st = getStation(quiz.sid);
         const prevMode = quiz.gameMode;
         const wasGame = !!prevMode && quiz.lastWasGame;
+        store.inProgress = null;
+        saveStore();
         initQuiz(st, quiz.li);
         quiz.gameMode = prevMode;
         quiz.phase = wasGame ? 'game' : 'q';

@@ -33,9 +33,12 @@
     } catch (e) { /* ignore */ }
     return { player: null, stars: {} };
   }
-  function save(skipCloud) {
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
-    if (!skipCloud && window.GCloud) window.GCloud.pushSoon();
+  function save(skipCloud, immediate) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* ignore */ }
+    if (!skipCloud && window.GCloud) {
+      if (immediate && window.GCloud.pushNow) window.GCloud.pushNow();
+      else window.GCloud.pushSoon();
+    }
   }
 
   if (window.GCloud) {
@@ -437,7 +440,7 @@
     const hadBadge = hasBadge(isl);
     const hadAll = badgeCount() === ISLANDS.length;
     store.stars[key] = Math.max(store.stars[key] || 0, s);
-    save();
+    save(false, true);
     quiz.earned = s;
     quiz.phase = 'result';
     render();
@@ -516,8 +519,9 @@
       case 'bag': modal = 'bag'; render(); break;
       case 'close': case 'close-bg': modal = null; render(); break;
       case 'reset':
-        if (confirm('確定要換人或重新開始嗎？目前的星星和徽章都會清除。')) {
-          store = { player: null, stars: {} }; save(); modal = null; quiz = null; go('#/');
+        if (confirm('確定要換人或重新開始嗎？目前的本機星星和徽章都會清除並登出雲端。')) {
+          if (window.GCloud) window.GCloud.logout();
+          store = { player: null, stars: {} }; save(true); modal = null; quiz = null; go('#/');
         }
         break;
       case 'begin': quiz.phase = 'q'; render(); break;
