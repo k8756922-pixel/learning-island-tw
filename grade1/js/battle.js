@@ -234,7 +234,8 @@
       let t = 0;
       const dur = isArena ? 0.96 : 0.88;
       let impacted = false;
-      let last = performance.now();
+      const startTime = performance.now();
+      let last = startTime;
 
       for (let i = 0; i < (isArena ? 46 : 30); i++) {
         particles.push({
@@ -270,36 +271,36 @@
       }
 
       function frame(now) {
-        const dt = Math.min(0.05, (now - last) / 1000);
+        const dt = Math.min(0.05, Math.max(0.008, (now - last) / 1000));
         last = now;
-        t += dt;
+        t = (now - startTime) / 1000;
 
         ctx.save();
         ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, W, H);
 
-        if (t < 0.46) {
-          const p = Math.min(1, t / 0.26);
+        if (t < 0.52) {
+          const p = Math.min(1, t / 0.28);
           const curX = startX + (endX - startX) * p;
+          const fade = Math.max(0.18, 1 - t * 1.15);
 
           if (mode === 'pirate_slash') {
+            // 海賊揮舞武器斬出的巨大新月火焰劍氣
             ctx.save();
             ctx.translate(curX, midY);
             ctx.shadowColor = c1;
             ctx.shadowBlur = 34 * scaleMul;
             ctx.strokeStyle = c1;
-            ctx.lineWidth = 20 * scaleMul * Math.max(0.25, 1 - t * 1.35);
+            ctx.lineWidth = 20 * scaleMul * fade;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.arc(28 * scaleMul, 0, 56 * scaleMul, Math.PI * 0.62, Math.PI * 1.38);
             ctx.stroke();
-
             ctx.strokeStyle = '#fff9db';
-            ctx.lineWidth = 8 * scaleMul * Math.max(0.25, 1 - t * 1.35);
+            ctx.lineWidth = 8 * scaleMul * fade;
             ctx.beginPath();
             ctx.arc(28 * scaleMul, 0, 56 * scaleMul, Math.PI * 0.70, Math.PI * 1.30);
             ctx.stroke();
-
             if (p >= 0.85) {
               ctx.strokeStyle = '#ffffff';
               ctx.lineWidth = 7 * scaleMul;
@@ -309,46 +310,314 @@
               ctx.stroke();
             }
             ctx.restore();
-          } else if (mode === 'laser' || mode === 'wave' || mode === 'ice') {
+          } else if (mode === 'wave') {
+            // 🌊 巨浪水柱砲：奔騰波浪雙層高壓水柱＋白色浪花飛濺
+            ctx.save();
+            ctx.shadowColor = c1;
+            ctx.shadowBlur = 28 * scaleMul;
+            const segs = 18;
+            const drawWaveLine = (amp, freq, width, color, phase) => {
+              ctx.strokeStyle = color;
+              ctx.lineWidth = width * scaleMul * fade;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              for (let s = 0; s <= segs; s++) {
+                const frac = s / segs;
+                const wx = startX + (curX - startX) * frac;
+                const wy = midY + Math.sin(frac * freq - t * 26 + phase) * amp * scaleMul;
+                if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+              }
+              ctx.stroke();
+            };
+            drawWaveLine(16, 12, 26, c2, 0);
+            drawWaveLine(11, 14, 16, c1, 1.4);
+            drawWaveLine(6, 16, 8, '#e0f7ff', 2.8);
+            // 水柱前端噴濺泡沫球
+            for (let b = 0; b < 7; b++) {
+              const bx = curX - (b * 10 * scaleMul);
+              const by = midY + Math.sin(t * 20 + b * 1.9) * 26 * scaleMul;
+              ctx.fillStyle = b % 2 === 0 ? '#ffffff' : c1;
+              ctx.beginPath();
+              ctx.arc(bx, by, (6 + (b % 3) * 3) * scaleMul * fade, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          } else if (mode === 'lightning') {
+            // ⚡ 雷擊風暴：三道狂暴分岔閃電＋天降落雷電網
+            ctx.save();
+            ctx.shadowColor = c1;
+            ctx.shadowBlur = 32 * scaleMul;
+            for (let bolt = 0; bolt < 3; bolt++) {
+              const offY = (bolt - 1) * 26 * scaleMul;
+              ctx.strokeStyle = bolt === 1 ? '#ffffff' : c1;
+              ctx.lineWidth = (bolt === 1 ? 5 : 8.5) * scaleMul * fade;
+              ctx.beginPath();
+              ctx.moveTo(startX, midY + offY * 0.4);
+              const steps = 10;
+              for (let s = 1; s <= steps; s++) {
+                const lx = startX + (curX - startX) * (s / steps);
+                const ly = midY + (s === steps ? 0 : offY + (Math.random() - 0.5) * 54 * scaleMul);
+                ctx.lineTo(lx, ly);
+              }
+              ctx.stroke();
+            }
+            // 命中時從天而降一道超粗落雷！
+            if (p >= 0.72) {
+              ctx.strokeStyle = '#fef08a';
+              ctx.lineWidth = 10 * scaleMul * fade;
+              ctx.beginPath();
+              ctx.moveTo(endX + (Math.random() - 0.5) * 24, 0);
+              for (let k = 1; k <= 6; k++) {
+                ctx.lineTo(endX + (Math.random() - 0.5) * 32 * scaleMul, midY * (k / 6));
+              }
+              ctx.stroke();
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 4 * scaleMul * fade;
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else if (mode === 'fire') {
+            // 🔥 烈焰噴射：層層滾動大火球＋紅橙黃白炙熱火龍焰尾
+            ctx.save();
+            for (let f = 0; f < 11; f++) {
+              const frac = f / 10;
+              const fx = startX + (curX - startX) * frac;
+              const fy = midY + Math.sin(t * 24 + f * 1.4) * 18 * scaleMul;
+              const rad = (14 + frac * 24) * scaleMul * fade;
+              const g = ctx.createRadialGradient(fx, fy, rad * 0.12, fx, fy, rad);
+              g.addColorStop(0, '#ffffff');
+              g.addColorStop(0.32, '#fde047');
+              g.addColorStop(0.68, c1);
+              g.addColorStop(1, 'rgba(185, 28, 28, 0)');
+              ctx.fillStyle = g;
+              ctx.beginPath();
+              ctx.arc(fx, fy, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          } else if (mode === 'vortex') {
+            // 🌪️ 巨型龍捲旋風：高速旋轉的立體漏斗風環橫掃全場！
+            ctx.save();
+            ctx.shadowColor = c1;
+            ctx.shadowBlur = 24 * scaleMul;
+            const rings = 9;
+            for (let r = 0; r < rings; r++) {
+              const frac = r / (rings - 1); // 0=底 1=頂
+              const ry = midY + (0.5 - frac) * 118 * scaleMul;
+              const rx = curX + Math.sin(t * 28 + r * 0.9) * 14 * scaleMul;
+              const radX = (14 + frac * 42) * scaleMul;
+              const radY = (6 + frac * 11) * scaleMul;
+              ctx.strokeStyle = r % 2 === 0 ? c1 : '#ffffff';
+              ctx.lineWidth = (5.5 - frac * 1.5) * scaleMul * fade;
+              ctx.beginPath();
+              ctx.ellipse(rx, ry, radX, radY, Math.sin(t * 15 + r) * 0.15, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+            // 旋風尾流弧線
+            ctx.strokeStyle = c2;
+            ctx.lineWidth = 4 * scaleMul * fade;
+            ctx.beginPath();
+            ctx.moveTo(startX, midY);
+            ctx.quadraticCurveTo((startX + curX) * 0.5, midY - 45 * scaleMul, curX, midY);
+            ctx.stroke();
+            ctx.restore();
+          } else if (mode === 'ice') {
+            // ❄️ 冰晶雪球連發：旋轉六角雪花＋尖銳冰柱齊射
+            ctx.save();
+            ctx.shadowColor = '#e0f2fe';
+            ctx.shadowBlur = 22 * scaleMul;
+            for (let k = 0; k < 4; k++) {
+              const delay = k * 0.14;
+              const kp = Math.max(0, Math.min(1, (p - delay) / (1 - delay * 0.5)));
+              const ix = startX + (endX - startX) * kp;
+              const iy = midY + (k - 1.5) * 26 * scaleMul;
+              const sz = 18 * scaleMul * fade;
+              ctx.save();
+              ctx.translate(ix, iy);
+              ctx.rotate(t * 10 + k);
+              ctx.strokeStyle = k % 2 === 0 ? '#ffffff' : c1;
+              ctx.lineWidth = 3.5 * scaleMul;
+              for (let a = 0; a < 3; a++) {
+                ctx.rotate(Math.PI / 3);
+                ctx.beginPath(); ctx.moveTo(-sz, 0); ctx.lineTo(sz, 0); ctx.stroke();
+              }
+              ctx.fillStyle = c1;
+              ctx.beginPath(); ctx.arc(0, 0, 5 * scaleMul, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
+            }
+            ctx.restore();
+          } else if (mode === 'slash') {
+            // 🗡️ 旋風尾鰭三連斬：三道青綠發光月牙風刃高速劈斬
+            ctx.save();
+            ctx.shadowColor = c1;
+            ctx.shadowBlur = 26 * scaleMul;
+            for (let s = 0; s < 3; s++) {
+              const sx = curX - s * 34 * scaleMul;
+              const sy = midY + (s - 1) * 22 * scaleMul;
+              ctx.strokeStyle = s === 0 ? '#ffffff' : c1;
+              ctx.lineWidth = (12 - s * 2) * scaleMul * fade;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.arc(sx - 20 * scaleMul, sy, 42 * scaleMul, -Math.PI * 0.36, Math.PI * 0.36);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else if (mode === 'bubble') {
+            // 🫧 霓虹泡泡風暴：大量七彩反光大泡泡群蜂擁爆破
+            ctx.save();
+            for (let b = 0; b < 14; b++) {
+              const frac = ((b / 14) + p) * 0.85;
+              const bx = startX + (endX - startX) * Math.min(1, frac);
+              const by = midY + Math.sin(b * 2.3 + t * 14) * 52 * scaleMul;
+              const br = (10 + (b % 4) * 6) * scaleMul * fade;
+              ctx.strokeStyle = b % 2 === 0 ? c1 : '#ffffff';
+              ctx.lineWidth = 3 * scaleMul;
+              ctx.fillStyle = 'rgba(255,255,255,0.22)';
+              ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#ffffff';
+              ctx.beginPath(); ctx.arc(bx - br * 0.32, by - br * 0.32, br * 0.24, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          } else if (mode === 'meteor') {
+            // 🌟 流星迴旋鏢：巨大旋轉金星＋長尾彗星光芒
+            ctx.save();
+            const grad = ctx.createLinearGradient(startX, midY, curX, midY);
+            grad.addColorStop(0, 'rgba(253,224,71,0)');
+            grad.addColorStop(1, c1);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 18 * scaleMul * fade;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(startX, midY); ctx.lineTo(curX, midY); ctx.stroke();
+            ctx.translate(curX, midY);
+            ctx.rotate(t * 18);
+            ctx.shadowColor = c1;
+            ctx.shadowBlur = 28 * scaleMul;
+            ctx.fillStyle = '#fef08a';
+            ctx.strokeStyle = c2;
+            ctx.lineWidth = 3 * scaleMul;
+            ctx.beginPath();
+            const outerR = 30 * scaleMul;
+            const innerR = 13 * scaleMul;
+            for (let i = 0; i < 10; i++) {
+              const r = i % 2 === 0 ? outerR : innerR;
+              const a = (i * Math.PI) / 5;
+              if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+              else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          } else if (mode === 'ink') {
+            // 🟣 彩虹墨汁八連彈：多色發光墨汁彈拋物線齊射
+            ctx.save();
+            const cols = ['#c084fc', '#f472b6', '#38bdf8', '#fde047', '#4ade80'];
+            for (let i = 0; i < 8; i++) {
+              const ip = Math.max(0, Math.min(1, p * 1.25 - i * 0.06));
+              const ix = startX + (endX - startX) * ip;
+              const arc = Math.sin(ip * Math.PI) * ((i % 2 === 0 ? -1 : 1) * (24 + i * 7)) * scaleMul;
+              const iy = midY + arc;
+              ctx.fillStyle = cols[i % cols.length];
+              ctx.shadowColor = cols[i % cols.length];
+              ctx.shadowBlur = 16 * scaleMul;
+              ctx.beginPath(); ctx.arc(ix, iy, (11 + (i % 3) * 3) * scaleMul * fade, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          } else if (mode === 'shell') {
+            // 🛡️ 黃金龜殼高速旋轉衝撞＋紅色速度線
+            ctx.save();
+            ctx.strokeStyle = c1;
+            ctx.lineWidth = 4 * scaleMul * fade;
+            for (let l = -2; l <= 2; l++) {
+              ctx.beginPath();
+              ctx.moveTo(startX, midY + l * 16 * scaleMul);
+              ctx.lineTo(curX - 18 * scaleMul, midY + l * 12 * scaleMul);
+              ctx.stroke();
+            }
+            ctx.translate(curX, midY);
+            ctx.rotate(t * 24);
+            ctx.shadowColor = c1;
+            ctx.shadowBlur = 26 * scaleMul;
+            ctx.fillStyle = c1;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4 * scaleMul;
+            ctx.beginPath(); ctx.arc(0, 0, 26 * scaleMul, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = c2;
+            ctx.beginPath();
+            ctx.moveTo(-22 * scaleMul, 0); ctx.lineTo(22 * scaleMul, 0);
+            ctx.moveTo(0, -22 * scaleMul); ctx.lineTo(0, 22 * scaleMul);
+            ctx.stroke();
+            ctx.restore();
+          } else if (mode === 'petal') {
+            // 🌸 繽紛珊瑚花雨：漫天旋轉發光粉紅花瓣浪潮
+            ctx.save();
+            for (let k = 0; k < 16; k++) {
+              const kp = Math.max(0, Math.min(1, p * 1.2 - (k % 5) * 0.06));
+              const px = startX + (endX - startX) * kp;
+              const py = midY + Math.sin(t * 14 + k * 1.1) * 58 * scaleMul;
+              ctx.save();
+              ctx.translate(px, py);
+              ctx.rotate(t * 9 + k);
+              ctx.fillStyle = k % 3 === 0 ? '#ffffff' : k % 2 === 0 ? c1 : '#f472b6';
+              ctx.shadowColor = c1;
+              ctx.shadowBlur = 12 * scaleMul;
+              ctx.beginPath();
+              ctx.ellipse(0, 0, 12 * scaleMul * fade, 6 * scaleMul * fade, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+            ctx.restore();
+          } else if (mode === 'torpedo') {
+            // 🚀 超級聲納魚雷：雙發黃金魚雷＋綠色聲納鎖定環
+            ctx.save();
+            for (let m = -1; m <= 1; m += 2) {
+              const ty = midY + m * 28 * scaleMul;
+              ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+              ctx.lineWidth = 6 * scaleMul * fade;
+              ctx.setLineDash([8 * scaleMul, 8 * scaleMul]);
+              ctx.beginPath(); ctx.moveTo(startX, ty); ctx.lineTo(curX - 24 * scaleMul, ty); ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.fillStyle = c1;
+              ctx.strokeStyle = c2;
+              ctx.lineWidth = 3 * scaleMul;
+              ctx.beginPath();
+              ctx.ellipse(curX, ty, 24 * scaleMul, 9 * scaleMul, 0, 0, Math.PI * 2);
+              ctx.fill(); ctx.stroke();
+            }
+            // 聲納擴散波環
+            for (let r = 0; r < 3; r++) {
+              const rr = ((t * 180 + r * 32) % 90) * scaleMul;
+              ctx.strokeStyle = '#fef08a';
+              ctx.lineWidth = 3 * scaleMul * fade;
+              ctx.beginPath();
+              ctx.arc(curX, midY, rr, -Math.PI * 0.35, Math.PI * 0.35);
+              ctx.stroke();
+            }
+            ctx.restore();
+          } else {
+            // 💫 超音波光波 / 彩虹雷射：極光光束＋脈衝音波環
+            ctx.save();
             const grad = ctx.createLinearGradient(startX, midY, curX, midY);
             grad.addColorStop(0, c2);
-            grad.addColorStop(0.6, c1);
+            grad.addColorStop(0.55, c1);
             grad.addColorStop(1, '#ffffff');
             ctx.strokeStyle = grad;
-            ctx.lineWidth = 26 * scaleMul * Math.max(0.25, 1 - t * 1.15);
+            ctx.lineWidth = 26 * scaleMul * fade;
             ctx.lineCap = 'round';
             ctx.shadowColor = c1;
             ctx.shadowBlur = 30 * scaleMul;
             ctx.beginPath(); ctx.moveTo(startX, midY); ctx.lineTo(curX, midY); ctx.stroke();
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 10 * scaleMul * Math.max(0.25, 1 - t * 1.15);
+            ctx.lineWidth = 9 * scaleMul * fade;
             ctx.beginPath(); ctx.moveTo(startX, midY); ctx.lineTo(curX, midY); ctx.stroke();
-          } else if (mode === 'lightning') {
-            ctx.strokeStyle = c1;
-            ctx.lineWidth = 8.5 * scaleMul;
-            ctx.shadowColor = '#fff';
-            ctx.shadowBlur = 28 * scaleMul;
-            ctx.beginPath();
-            ctx.moveTo(startX, midY);
-            const steps = 10;
-            for (let s = 1; s <= steps; s++) {
-              const lx = startX + (curX - startX) * (s / steps);
-              const ly = midY + (s === steps ? 0 : (Math.random() - 0.5) * 58 * scaleMul);
-              ctx.lineTo(lx, ly);
+            // 沿光束前進的音波環
+            for (let ring = 1; ring <= 4; ring++) {
+              const rx = startX + (curX - startX) * (ring / 4.2);
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 3 * scaleMul * fade;
+              ctx.beginPath();
+              ctx.ellipse(rx, midY, 8 * scaleMul, (22 + ring * 6) * scaleMul, 0, 0, Math.PI * 2);
+              ctx.stroke();
             }
-            ctx.stroke();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 3 * scaleMul;
-            ctx.stroke();
-          } else {
-            ctx.shadowColor = c1;
-            ctx.shadowBlur = 32 * scaleMul;
-            const g = ctx.createRadialGradient(curX, midY, 4, curX, midY, 34 * scaleMul);
-            g.addColorStop(0, '#ffffff');
-            g.addColorStop(0.5, c1);
-            g.addColorStop(1, 'rgba(255,255,255,0)');
-            ctx.fillStyle = g;
-            ctx.beginPath(); ctx.arc(curX, midY, 34 * scaleMul, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
           }
         }
 
