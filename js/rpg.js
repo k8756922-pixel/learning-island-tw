@@ -294,124 +294,10 @@ window.SkyRPG = (() => {
   }
 
   function renderGodBeastSVG(id, sizeClass) {
-    const cls = `god-svg ${sizeClass || ''}`;
-    if (id === 'sky_dragon') {
-      // 🔴 緋紅天空神龍・奧斯里亞（雙顎、黃金巨角、展翼紅雷天空龍！）
-      return `
-        <svg class="${cls}" viewBox="0 0 180 150" aria-label="緋紅天空神龍・奧斯里亞" role="img">
-          <defs>
-            <linearGradient id="slifer-body" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#ff5252"/><stop offset="55%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#450a0a"/>
-            </linearGradient>
-            <linearGradient id="slifer-wing" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ff8787"/><stop offset="100%" stop-color="#7f1d1d"/>
-            </linearGradient>
-          </defs>
-          <!-- 紅雷神環 -->
-          <circle cx="90" cy="76" r="64" fill="none" stroke="#ff6b6b" stroke-width="2" stroke-dasharray="10 6" opacity=".6"/>
-          <path d="M18 32 L36 46 L26 56 L46 68 M162 28 L142 44 L154 54 L132 68" fill="none" stroke="#ffe066" stroke-width="3" stroke-linecap="round"/>
-          <!-- 巨大雙層龍翼 -->
-          <path d="M78 72 L12 18 L24 58 L6 78 L42 84 L28 106 L74 92 Z" fill="url(#slifer-wing)" stroke="#ffd43b" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M102 72 L168 18 L156 58 L174 78 L138 84 L152 106 L106 92 Z" fill="url(#slifer-wing)" stroke="#ffd43b" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- 盤旋修長蛇龍身與金腹甲 -->
-          <path d="M56 128 Q30 108 58 88 Q90 68 122 88 Q146 108 118 134 Q90 144 68 132" fill="none" stroke="url(#slifer-body)" stroke-width="20" stroke-linecap="round"/>
-          <path d="M56 128 Q30 108 58 88 Q90 68 122 88 Q146 108 118 134" fill="none" stroke="#fbbf24" stroke-width="5" stroke-dasharray="7 5"/>
-          <!-- 龍頭雙顎＋王冠巨角 -->
-          <path d="M72 48 L56 12 L78 34 L90 10 L102 34 L124 12 L108 48 Z" fill="#dc2626" stroke="#fde047" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M68 46 H112 L118 68 L90 82 L62 68 Z" fill="url(#slifer-body)" stroke="#ffd43b" stroke-width="2.5"/>
-          <!-- 第二下顎（招牌特徵！） -->
-          <path d="M70 72 L90 92 L110 72 L90 82 Z" fill="#991b1b" stroke="#fde047" stroke-width="2"/>
-          <path d="M74 68 L78 75 L82 68 M98 68 L102 75 L106 68" fill="#ffffff"/>
-          <!-- 霸氣青光神眼＋額頭寶石 -->
-          <polygon points="90,34 96,44 90,52 84,44" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5"/>
-          <polygon points="72,54 84,58 76,63" fill="#fff3a1"/>
-          <polygon points="108,54 96,58 104,63" fill="#fff3a1"/>
-        </svg>`;
-    }
-    if (id === 'titan_god') {
-      // 🔵 蒼藍破滅巨神兵・奧貝利翁（巨肩重甲、神拳雷擊、威嚴巨神！）
-      return `
-        <svg class="${cls}" viewBox="0 0 180 150" aria-label="蒼藍破滅巨神兵・奧貝利翁" role="img">
-          <defs>
-            <linearGradient id="ob-armor" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#60a5fa"/><stop offset="50%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#172554"/>
-            </linearGradient>
-          </defs>
-          <!-- 蒼藍神威震波 -->
-          <ellipse cx="90" cy="136" rx="64" ry="10" fill="#38bdf8" opacity=".32"/>
-          <path d="M22 110 L42 74 M158 110 L138 74" stroke="#7dd3fc" stroke-width="3" stroke-dasharray="6 4"/>
-          <!-- 背後神翼披甲 -->
-          <path d="M52 52 L14 20 L26 68 L52 76 Z M128 52 L166 20 L154 68 L128 76 Z" fill="#1e3a8a" stroke="#7dd3fc" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- 巨大尖刺肩甲 -->
-          <path d="M36 48 L58 34 L72 62 L32 76 Z" fill="url(#ob-armor)" stroke="#93c5fd" stroke-width="2.8" stroke-linejoin="round"/>
-          <path d="M144 48 L122 34 L108 62 L148 76 Z" fill="url(#ob-armor)" stroke="#93c5fd" stroke-width="2.8" stroke-linejoin="round"/>
-          <!-- 鋼鐵胸甲與核心 -->
-          <path d="M60 48 H120 L112 104 L90 118 L68 104 Z" fill="url(#ob-armor)" stroke="#bae6fd" stroke-width="3"/>
-          <polygon points="90,60 104,76 90,94 76,76" fill="#38bdf8" stroke="#ffffff" stroke-width="2.2"/>
-          <!-- 巨大神拳（雙拳蓄滿能量！） -->
-          <rect x="20" y="76" width="34" height="36" rx="8" fill="#2563eb" stroke="#e0f2fe" stroke-width="3"/>
-          <rect x="126" y="76" width="34" height="36" rx="8" fill="#2563eb" stroke="#e0f2fe" stroke-width="3"/>
-          <circle cx="37" cy="94" r="10" fill="#7dd3fc" opacity=".65"/>
-          <circle cx="143" cy="94" r="10" fill="#7dd3fc" opacity=".65"/>
-          <!-- 巨神雙腿 -->
-          <path d="M68 106 H86 V136 H62 Z M94 106 H112 L118 136 H94 Z" fill="#1e3a8a" stroke="#93c5fd" stroke-width="2.5"/>
-          <!-- 威嚴巨神頭冠與赤紅神眼 -->
-          <path d="M72 46 L68 18 L82 28 L90 10 L98 28 L112 18 L108 46 Z" fill="#3b82f6" stroke="#fde047" stroke-width="2.4" stroke-linejoin="round"/>
-          <polygon points="78,34 87,37 80,41" fill="#ff3b3b"/>
-          <polygon points="102,34 93,37 100,41" fill="#ff3b3b"/>
-        </svg>`;
-    }
-    if (id === 'sun_phoenix') {
-      // 🟡 黃金太陽翼神龍・拉神皇（烈日神輪、黃金雙翼、神焰飛昇！）
-      return `
-        <svg class="${cls}" viewBox="0 0 180 150" aria-label="黃金太陽翼神龍・拉神皇" role="img">
-          <defs>
-            <radialGradient id="ra-sun" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#fff9db"/><stop offset="55%" stop-color="#ffd43b"/><stop offset="100%" stop-color="rgba(245,158,11,0)"/>
-            </radialGradient>
-            <linearGradient id="ra-gold" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#fff3a1"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/>
-            </linearGradient>
-          </defs>
-          <!-- 背後巨大太陽神輪與光芒 -->
-          <circle cx="90" cy="68" r="64" fill="url(#ra-sun)" opacity=".75"/>
-          <circle cx="90" cy="68" r="48" fill="none" stroke="#fff3a1" stroke-width="3" stroke-dasharray="12 6"/>
-          <!-- 展翅黃金太陽羽翼 -->
-          <path d="M80 72 L8 14 L22 52 L4 74 L38 82 L22 108 L76 92 Z" fill="url(#ra-gold)" stroke="#fff9db" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M100 72 L172 14 L158 52 L176 74 L142 82 L158 108 L104 92 Z" fill="url(#ra-gold)" stroke="#fff9db" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- 黃金鳳龍神軀與藍寶石神核 -->
-          <path d="M74 52 L90 36 L106 52 L114 96 L90 128 L66 96 Z" fill="url(#ra-gold)" stroke="#fff9db" stroke-width="2.8"/>
-          <circle cx="90" cy="80" r="13" fill="#38bdf8" stroke="#fff9db" stroke-width="3"/>
-          <!-- 黃金神爪與尾羽 -->
-          <path d="M76 116 L60 138 M90 124 L90 144 M104 116 L120 138" stroke="#fde047" stroke-width="4.5" stroke-linecap="round"/>
-          <!-- 太陽神頭冠與鷹龍銳首 -->
-          <path d="M76 48 L66 16 L84 32 L90 8 L96 32 L114 16 L104 48 Z" fill="#fbbf24" stroke="#fff9db" stroke-width="2.4" stroke-linejoin="round"/>
-          <polygon points="80,44 88,47 82,51" fill="#ff3b3b"/>
-          <polygon points="100,44 92,47 98,51" fill="#ff3b3b"/>
-        </svg>`;
-    }
-    // 🟣 混沌蒼穹星神王・赫拉克（四翼星界創世神龍！）
-    return `
-      <svg class="${cls}" viewBox="0 0 180 150" aria-label="混沌蒼穹星神王・赫拉克" role="img">
-        <defs>
-          <linearGradient id="void-g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#e879f9"/><stop offset="50%" stop-color="#6d28d9"/><stop offset="100%" stop-color="#1e1b4b"/>
-          </linearGradient>
-        </defs>
-        <!-- 星界軌道光環 -->
-        <ellipse cx="90" cy="76" rx="74" ry="30" fill="none" stroke="#c084fc" stroke-width="2.4" transform="rotate(-16 90 76)" opacity=".75"/>
-        <ellipse cx="90" cy="76" rx="74" ry="30" fill="none" stroke="#60a5fa" stroke-width="2" transform="rotate(16 90 76)" opacity=".75"/>
-        <!-- 四片星光神翼 -->
-        <path d="M82 66 L10 12 L28 54 L76 74 Z M98 66 L170 12 L152 54 L104 74 Z" fill="url(#void-g)" stroke="#fde047" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M80 80 L14 88 L36 116 L78 96 Z M100 80 L166 88 L144 116 L102 96 Z" fill="#4c1d95" stroke="#7dd3fc" stroke-width="2.2" stroke-linejoin="round"/>
-        <!-- 神王軀體與創世星核 -->
-        <path d="M72 48 H108 L116 96 L90 132 L64 96 Z" fill="url(#void-g)" stroke="#fde047" stroke-width="2.8"/>
-        <polygon points="90,62 104,78 90,98 76,78" fill="#67e8f9" stroke="#ffffff" stroke-width="2.5"/>
-        <!-- 星皇王冠與雙眼 -->
-        <path d="M70 48 L60 14 L80 30 L90 6 L100 30 L120 14 L110 48 Z" fill="#7c3aed" stroke="#fde047" stroke-width="2.6" stroke-linejoin="round"/>
-        <polygon points="78,40 87,43 80,47" fill="#fef08a"/>
-        <polygon points="102,40 93,43 100,47" fill="#fef08a"/>
-      </svg>`;
+    const def = findPet(id);
+    const label = def ? def.name : '傳說神獸';
+    const cls = `god-img ${sizeClass || ''}`.trim();
+    return `<img class="${cls}" src="assets/gods/${id}.png" alt="${label}" loading="lazy" />`;
   }
 
   function renderPetVisual(player, sizeClass) {
@@ -424,7 +310,7 @@ window.SkyRPG = (() => {
   }
 
   /* ---------- RPG 角色裝備 / 商店 / 神獸蛋 大面板（分頁式） ---------- */
-  function renderModal(player, tab) {
+  function renderModal(player, tab, previewPetId) {
     const activeTab = tab || 'shop';
     const s = ensure(player);
     const lv = getLevelInfo(player);
@@ -479,10 +365,12 @@ window.SkyRPG = (() => {
             const active = s.activePet === p.id;
             const prog = rec ? Math.min(rec.progress || 0, p.needClears) : 0;
             const canBuy = s.crystals >= p.cost;
+            const showGod = hatched || previewPetId === p.id;
             return `
               <div class="rpg-pet-card ${active ? 'active-pet' : ''}" style="--aura:${p.aura}">
                 <div class="rpc-stage">
-                  ${hatched ? renderGodBeastSVG(p.id, 'card-god') : renderEggSVG(p)}
+                  ${showGod ? renderGodBeastSVG(p.id, 'card-god') : renderEggSVG(p)}
+                  ${!hatched ? `<button type="button" class="rpc-peek" data-rpg-preview="${previewPetId === p.id ? '' : p.id}">${previewPetId === p.id ? '🥚 看回神獸蛋' : '👁️ 預覽覺醒神獸'}</button>` : ''}
                 </div>
                 <div class="rpc-badge">${hatched ? `🔥 ${p.title}` : `🥚 ${p.eggName}`}</div>
                 <div class="rpc-name">${hatched ? p.name : `${p.eggName} → ${p.name}`}</div>

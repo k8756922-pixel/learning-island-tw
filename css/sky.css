@@ -87,9 +87,12 @@ body {background:radial-gradient(ellipse at top,#35367d,#151839 70%) fixed}
 .rpg-pet-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
 .rpg-pet-card {background:radial-gradient(circle at 50% 24%,rgba(255,255,255,.08),#141e44 70%);border:2px solid var(--aura,#7c97f0);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 0 22px color-mix(in srgb,var(--aura,#7c97f0) 35%,transparent)}
 .rpg-pet-card.active-pet {box-shadow:0 0 32px color-mix(in srgb,var(--aura,#ffe066) 72%,transparent);border-width:3px}
-.rpc-stage {height:152px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,color-mix(in srgb,var(--aura,#7c97f0) 24%,transparent),transparent 72%);border-radius:12px}
+.rpc-stage {position:relative;height:215px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,color-mix(in srgb,var(--aura,#7c97f0) 28%,transparent),transparent 72%);border-radius:12px;overflow:visible}
+.god-img.card-god {max-width:240px;max-height:208px;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 0 18px var(--aura,#ffe066));animation:godFloat 2.4s ease-in-out infinite alternate}
 .god-svg.card-god {width:176px;height:146px;filter:drop-shadow(0 0 14px var(--aura,#ffe066));animation:godFloat 2.4s ease-in-out infinite alternate}
-.god-svg.god-egg {width:126px;height:126px;filter:drop-shadow(0 0 12px var(--aura,#ffe066));animation:godFloat 2s ease-in-out infinite alternate}
+.god-svg.god-egg {width:136px;height:136px;filter:drop-shadow(0 0 12px var(--aura,#ffe066));animation:godFloat 2s ease-in-out infinite alternate}
+.rpc-peek {position:absolute;right:8px;top:8px;border:1px solid rgba(255,224,102,.7);background:rgba(12,20,52,.82);color:#ffe066;font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;cursor:pointer}
+.rpc-peek:hover {background:#ffe066;color:#1b1024}
 @keyframes godFloat {from{transform:translateY(3px) scale(.98)}to{transform:translateY(-6px) scale(1.04)}}
 .rpc-badge {display:inline-block;align-self:flex-start;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.12);color:#ffe066;border:1px solid var(--aura,#ffe066)}
 .rpc-name {font-size:17px;font-weight:900;color:#fff}
@@ -99,8 +102,9 @@ body {background:radial-gradient(ellipse at top,#35367d,#151839 70%) fixed}
 .rpc-prog progress {width:100%;height:9px;accent-color:#ffe066;margin-top:4px}
 
 /* 地圖上巨大霸氣的召喚神獸隨行！ */
-.walker .pet-follower.god-follower {left:76%;top:-44%;width:122%;filter:drop-shadow(0 0 12px #ffe066);z-index:2;animation:godFloat 2.2s ease-in-out infinite alternate}
-.walker .pet-follower.god-follower .god-svg {width:100%;height:auto}
+.walker .pet-follower.god-follower {left:70%;top:-58%;width:155%;filter:drop-shadow(0 0 14px #ffe066);z-index:2;animation:godFloat 2.2s ease-in-out infinite alternate}
+.walker .pet-follower.god-follower .god-svg,
+.walker .pet-follower.god-follower .god-img {width:100%;height:auto;object-fit:contain}
 
 /* 等級與戰力總覽 */
 .rpg-hero-card {display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#21346e,#2b205e);border:2px solid #ffe066;border-radius:14px;padding:14px 16px}

@@ -132,10 +132,11 @@ window.Walk = (() => {
       panel.showModal();
     };
     let rpgTab = 'hero';
+    let rpgPreview = '';
     function openRPG(tab) {
       if (tab) rpgTab = tab;
       panel.classList.add('rpg-dialog');
-      panel.innerHTML = window.SkyRPG ? window.SkyRPG.renderModal(player, rpgTab) : window.Sky.journal(player);
+      panel.innerHTML = window.SkyRPG ? window.SkyRPG.renderModal(player, rpgTab, rpgPreview) : window.Sky.journal(player);
       if (!panel.open) panel.showModal();
     }
     function refreshSkyBar() {
@@ -201,6 +202,11 @@ window.Walk = (() => {
       if ('switch' in d) {mission(d.switch==='1');return}
       if ('rpgTab' in d) {
         openRPG(d.rpgTab);
+        return;
+      }
+      if ('rpgPreview' in d) {
+        rpgPreview = d.rpgPreview || '';
+        openRPG('pets');
         return;
       }
       if ('rpgBuy' in d && window.SkyRPG) {
