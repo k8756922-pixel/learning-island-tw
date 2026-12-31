@@ -81,6 +81,7 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(() => $toast.classList.remove('show'), 2600);
   }
+  window.SkyToast = toast;
   function shuffle(arr) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -169,10 +170,14 @@
 
   function topbar(title, back) {
     const p = store.player;
+    const lv = window.SkyRPG ? window.SkyRPG.getLevelInfo(p).level : 1;
+    const cry = window.SkyRPG ? window.SkyRPG.ensure(p).crystals : 0;
     return `
       <div class="topbar">
         ${back ? `<button class="icon-btn" data-act="nav" data-to="${back}" aria-label="返回">⬅️</button>` : ''}
         <div class="title">${title}</div>
+        <span class="chip" data-lv-chip title="冒險者等級（最高 99 級）">⚡ Lv.${lv}</span>
+        <span class="chip" data-cry-chip title="星耀晶石（商店與神獸蛋貨幣）">💎 ${cry}</span>
         <span class="chip">⭐ ${totalStars()} / ${maxStars()}</span>
         <button class="chip" style="border:none" data-act="bag">🎒 ${badgeCount()}/${ISLANDS.length}</button>
         <button class="chip" style="border:none" data-act="open-cloud">${window.GCloud && window.GCloud.getStatus().connected ? '☁️ 已同步' : '☁️ 雲端存檔'}</button>
@@ -375,6 +380,11 @@
           <h2>${s === 3 ? '完美通關！' : s > 0 ? '闖關成功！' : '差一點點，再試一次！'}</h2>
           <div class="big-stars">${[0, 1, 2].map((k) => `<span>${k < s ? '⭐' : '☆'}</span>`).join('')}</div>
           <div class="score">答對 ${correct} / ${total} 題</div>
+          ${quiz.clearReward ? `<div class="rpg-clear-box">
+            <div>💎 獲得通關獎勵 <b>+${quiz.clearReward.earnedCrystals} 星耀晶石</b>${quiz.clearReward.isFirst ? '（含首通加碼！）' : ''}（目前共 ${quiz.clearReward.totalCrystals} 💎）</div>
+            <div>${quiz.clearReward.leveledUp ? `🆙 <b>等級提升！Lv.${quiz.clearReward.beforeLv} ➜ Lv.${quiz.clearReward.level}</b>（${esc(quiz.clearReward.rankName)}）` : `⚡ 目前等級：<b>Lv.${quiz.clearReward.level} / 99</b>（${esc(quiz.clearReward.rankName)}）`}</div>
+            ${quiz.clearReward.hatchedNames && quiz.clearReward.hatchedNames.length ? `<div style="color:#ffe066;font-weight:900">🐉 神獸蛋破殼覺醒：${quiz.clearReward.hatchedNames.map(esc).join('、')} 降臨！！</div>` : ''}
+          </div>` : ''}
           ${s === 0 && !quiz.practice ? '<p>答對一半以上就能拿到星星、解鎖下一關喔！</p>' : ''}
           ${wrongs.length ? `<div class="review"><b>📌 再複習一下：</b><ul>${wrongs.map((x) => `<li>${x.q.context || lv.passage ? esc(x.q.context || lv.passage)+'<br>' : ''}${esc(x.q.q)}<br>答案　${esc(x.q.type==='mc'?x.q.options[x.q.answer]:x.q.answer[0])}<br><small>➜ ${esc(x.q.explain)}</small></li>`).join('')}</ul></div>` : ''}
           <div class="actions" style="justify-content:center">
@@ -440,10 +450,17 @@
     const hadBadge = hasBadge(isl);
     const hadAll = badgeCount() === ISLANDS.length;
     store.stars[key] = Math.max(store.stars[key] || 0, s);
+    quiz.clearReward = (s > 0 && window.SkyRPG) ? window.SkyRPG.onLevelClear(store.player, key, s) : null;
     save(false, true);
     quiz.earned = s;
     quiz.phase = 'result';
     render();
+    if (quiz.clearReward && quiz.clearReward.leveledUp) {
+      setTimeout(() => toast(`🆙 升級啦！Lv.${quiz.clearReward.level} ${quiz.clearReward.rankName}（+${quiz.clearReward.earnedCrystals} 💎）`), 300);
+    }
+    if (quiz.clearReward && quiz.clearReward.hatchedNames && quiz.clearReward.hatchedNames.length) {
+      setTimeout(() => toast(`🐉 傳說神獸覺醒：${quiz.clearReward.hatchedNames[0]} 降臨天空島！`), 1800);
+    }
     if (!hadBadge && hasBadge(isl)) setTimeout(() => toast(`🏅 獲得「${isl.name}」徽章！`), 600);
     if (!hadAll && badgeCount() === ISLANDS.length) setTimeout(() => toast('🏆 寶藏島解鎖了！快回地圖看看！'), 3400);
   }

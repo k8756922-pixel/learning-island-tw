@@ -75,7 +75,7 @@ window.Walk = (() => {
   };
   function map(player, badges) {
     return `<main class="tour">
-      <div class="tour-info">${window.Sky.status(player)}<button class="identity" data-edit>我的角色</button>
+      <div class="tour-info">${window.Sky.status(player)}<button class="rpg-quick shop" data-open-rpg="shop">🛒 裝備商店</button><button class="rpg-quick pets" data-open-rpg="pets">🥚 神獸蛋</button><button class="identity" data-edit>我的角色</button>
         <select class="route" aria-label="巡島路線">${routes.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}</select>
         <button class="follow"></button>
         <button class="match">角色測驗</button>
@@ -131,11 +131,34 @@ window.Walk = (() => {
       dress();
       panel.showModal();
     };
-    function journal(){
-      panel.innerHTML=window.Sky.journal(player);
-      if(!panel.open)panel.showModal();
+    let rpgTab = 'hero';
+    function openRPG(tab) {
+      if (tab) rpgTab = tab;
+      panel.classList.add('rpg-dialog');
+      panel.innerHTML = window.SkyRPG ? window.SkyRPG.renderModal(player, rpgTab) : window.Sky.journal(player);
+      if (!panel.open) panel.showModal();
     }
-    root.querySelector('[data-sky]').onclick=journal;
+    function refreshSkyBar() {
+      const btn = root.querySelector('[data-sky]');
+      if (btn) {
+        btn.outerHTML = window.Sky.status(player);
+        root.querySelector('[data-sky]').onclick = () => openRPG('hero');
+      }
+      const lvChip = document.querySelector && document.querySelector('.topbar [data-lv-chip]');
+      if (lvChip && window.SkyRPG) {
+        const info = window.SkyRPG.getLevelInfo(player);
+        lvChip.textContent = `⚡ Lv.${info.level}`;
+      }
+      const cryChip = document.querySelector && document.querySelector('.topbar [data-cry-chip]');
+      if (cryChip && window.SkyRPG) {
+        cryChip.textContent = `💎 ${window.SkyRPG.ensure(player).crystals}`;
+      }
+    }
+    function journal(){ openRPG('hero'); }
+    root.querySelector('[data-sky]').onclick = () => openRPG('hero');
+    root.querySelectorAll('[data-open-rpg]').forEach((b) => {
+      b.onclick = () => openRPG(b.dataset.openRpg);
+    });
     function updateRoute() {
       const path = routes[route.value][1];
       directory();
@@ -176,11 +199,27 @@ window.Walk = (() => {
       if (!b) return;
       const d = b.dataset;
       if ('switch' in d) {mission(d.switch==='1');return}
+      if ('rpgTab' in d) {
+        openRPG(d.rpgTab);
+        return;
+      }
+      if ('rpgBuy' in d && window.SkyRPG) {
+        const [slot, id] = d.rpgBuy.split(':');
+        const res = window.SkyRPG.buyOrEquip(player, slot, id);
+        if (res.ok) { save(); dress(); refreshSkyBar(); openRPG('shop'); }
+        if (res.msg && window.SkyToast) window.SkyToast(res.msg);
+        return;
+      }
+      if ('rpgPet' in d && window.SkyRPG) {
+        const res = window.SkyRPG.buyOrSummonPet(player, d.rpgPet);
+        if (res.ok) { save(); dress(); refreshSkyBar(); openRPG('pets'); }
+        if (res.msg && window.SkyToast) window.SkyToast(res.msg);
+        return;
+      }
       if ('gear' in d) {
         window.Sky.equip(player,Number(d.gear));
-        save(); dress(); journal();
-        root.querySelector('[data-sky]').outerHTML=window.Sky.status(player);
-        root.querySelector('[data-sky]').onclick=journal;
+        save(); dress(); openRPG('hero');
+        refreshSkyBar();
         return;
       }
       if ('vote' in d) {
@@ -195,7 +234,7 @@ window.Walk = (() => {
         route.value=d.start;route.onchange();panel.close();follow.click();return;
       }
       if ('continue' in d) {panel.close();follow.click();return}
-      if ('close' in d) { panel.close(); return; }
+      if ('close' in d) { panel.classList.remove('rpg-dialog'); panel.close(); return; }
       if ('answer' in d) {
         const id = stops[current][0];
         const correct = Number(d.answer)===activeTask[3];

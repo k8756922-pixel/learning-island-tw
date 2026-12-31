@@ -77,18 +77,25 @@ window.Sky = (() => {
     return gains.join('　');
   }
   function buddy(player){
+    if(window.SkyRPG){
+      const god=window.SkyRPG.renderPetVisual(player,'map-god');
+      if(god)return `<span class="pet-follower god-follower">${god}</span>`;
+    }
     const s=state(player);
     return `<span class="pet-follower">${pet(s)}</span>`;
   }
   function status(player){
     const s=state(player);
-    return `<button class="sky-status" data-sky>${pet(s)} Lv.${1+Math.floor(s.xp/100)} · 🪙 ${s.coins}　任務</button>`;
+    const lv=window.SkyRPG?window.SkyRPG.getLevelInfo(player).level:(1+Math.floor(s.xp/100));
+    const cry=window.SkyRPG?window.SkyRPG.ensure(player).crystals:0;
+    return `<button class="sky-status" data-sky>${pet(s)} Lv.${lv} · 💎 ${cry} · 🪙 ${s.coins}　冒險殿堂</button>`;
   }
   const gear=[['晨星披風',40],['極光羽翼',100],['雷雲坐騎',180]];
   function journal(player){
     const s=state(player),k=stage(s);
+    const lv=window.SkyRPG?window.SkyRPG.getLevelInfo(player).level:(1+Math.floor(s.xp/100));
     const bar=(label,n,total)=>`<div class="quest"><span>${label}</span> ${Math.min(n,total)}/${total}<progress max="${total}" value="${Math.min(n,total)}"></progress></div>`;
-    return `<h2>冒險紀錄　Lv.${1+Math.floor(s.xp/100)}</h2>
+    return `<h2>冒險紀錄　Lv.${lv}</h2>
       <div class="sky-pet">${pet(s)}<div><b>${stages[k]}</b><br>${k===3?'已達最終形態':'再答對 '+(thresholds[k+1]-s.learned.length)+' 道不同題目就能進化'}</div></div>
       <p>${s.xp} XP　🪙 ${s.coins} 金幣　探索 ${s.days.length} 天</p>
       <h3>今日任務</h3>
