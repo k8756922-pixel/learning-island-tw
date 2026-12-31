@@ -16,17 +16,9 @@ window.Sky = (() => {
     'M10 41V21H20V29H30V11H43V20H57V11H70V29H80V21H90V41L72 50H28Z'
   ];
   function armor(i,{shirt,portrait}={}){
-    const [base,bright,light]=palette[i];
-    const cloth=/^#[0-9a-f]{6}$/i.test(shirt)?shirt:base;
-    return `<svg class="islander" aria-hidden="true" viewBox="0 0 100 ${portrait?82:118}" stroke="#171c41" stroke-width="4" stroke-linejoin="round">
-      ${portrait?'':`<g fill="#263059"><path class="foot-a" d="M26 94H45V113H21V104H26Z"/><path class="foot-b" d="M55 94H74V104H79V113H55Z"/></g>`}
-      <g class="body">${portrait?'':`<path fill="${cloth}" d="M19 68H81V100H19Z"/><path fill="${bright}" d="M8 71H29V94H8ZM71 71H92V94H71Z"/><path fill="${light}" d="M38 80L50 74L62 80L50 95Z"/>`}
-      <g class="head"><path fill="${base}" d="M14 32H86V65H77V75H23V65H14Z"/>
-      <path fill="#171832" d="M19 37H81V60H19Z"/>
-      <path class="spark-eyes" fill="${light}" stroke="none" d="M25 45L44 49V56H31L25 52ZM75 45L56 49V56H69L75 52Z"/>
-      <path fill="${bright}" d="${helmets[i]}"/>
-      <path fill="${light}" stroke-width="2" d="M43 26L50 18L57 26L50 34Z"/>
-      <path stroke="#fff" opacity=".55" d="M22 33H36M27 66H45"/></g></g></svg>`;
+    const aura=palette[i]?palette[i][2]:'#ffe066';
+    const cls=`islander hero-hd${portrait?' portrait':''}`;
+    return `<img class="${cls}" src="assets/heroes/sky-${i}.png" alt="${roles[i]}" style="--hero-aura:${aura}" />`;
   }
   window.Islanders={...original,
     avatar:(a,o)=>keys.includes(a)?armor(keys.indexOf(a),o):original.avatar(a,o),
